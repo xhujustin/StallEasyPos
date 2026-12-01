@@ -100,7 +100,10 @@ export const useCartStore = create<CartState>()(
                     return assigned ? { ...order, orderNo: assigned } : order;
                 });
                 const highestHeldNumber = heldOrders
-                    .filter((order) => order.storeId === storeId)
+                    // Order numbers restart for every shift.  Held orders from a
+                    // previous shift must stay available, but must not advance the
+                    // normal order number of the newly opened shift.
+                    .filter((order) => order.storeId === storeId && order.shiftId === shiftId)
                     .reduce((highest, order) => Math.max(highest, order.orderNo || 0), 0);
                 return {
                     heldOrders,

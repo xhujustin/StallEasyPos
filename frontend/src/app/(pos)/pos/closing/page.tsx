@@ -14,6 +14,7 @@ import React from 'react';
 import { hardwareApi } from '@/lib/api/hardware';
 import { orderApi, Order } from '@/lib/api/orders';
 import { toast } from 'sonner';
+import { useCartStore } from '@/lib/store/cart-store';
 
 // Helper to get user role from auth store or cookie
 function getUserRole(user: any): string {
@@ -258,13 +259,25 @@ export default function ClosingPage() {
         await hardwareApi.printShiftReport(selectedStoreId, payload);
     };
 
-    const handleClosing = async () => {
-        if (userRole === 'staff' && !isAuthorized) {
+    const handleClosing = async (authorizedByManager = false) => {
+        if (userRole === 'staff' && !isAuthorized && !authorizedByManager) {
             setShowManagerPin(true);
             return;
         }
 
         if (!shift) return;
+
+        // 掛單存在瀏覽器本機；班結前必須即時讀取 store，避免使用畫面載入時的舊資料。
+        // 跨班掛單仍會保留供使用者處理，但不應在未提示的情況下直接結班。
+        const pendingHeldOrders = useCartStore.getState().heldOrders.filter(
+            heldOrder => heldOrder.storeId === shift.store_id
+        );
+        if (pendingHeldOrders.length > 0) {
+            const shouldSkip = window.confirm(
+                `目前尚有 ${pendingHeldOrders.length} 筆掛單未清除。\n\n要跳過掛單並繼續結單嗎？掛單仍會保留。`
+            );
+            if (!shouldSkip) return;
+        }
 
         let finalValue = displayValue;
         if (/[\+\-\*\/]/.test(finalValue)) {
@@ -307,7 +320,7 @@ export default function ClosingPage() {
     const handleManagerAuthorized = () => {
         setIsAuthorized(true);
         setShowManagerPin(false);
-        handleClosing();
+        void handleClosing(true);
     };
 
     if (loading && !report) {
@@ -506,7 +519,7 @@ export default function ClosingPage() {
                             <Coins className="mr-2 h-5 w-5" /> {drawerLoading ? '開啟中…' : '開啟錢箱'}
                         </Button>
                         <Button
-                            onClick={handleClosing}
+                            onClick={() => void handleClosing()}
                             disabled={loading || !displayValue}
                             className="col-span-2 h-16 text-xl font-bold bg-[#D4AF37] hover:bg-[#C5A028] text-white shadow-lg rounded-2xl transition-all active:scale-[0.98] disabled:opacity-50"
                         >

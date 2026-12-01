@@ -14,6 +14,7 @@ import struct
 import base64
 import io
 import tempfile
+import urllib.parse
 from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 
@@ -689,7 +690,7 @@ def number_ticket_bytes(job):
     out = bytearray(ESC + b"@" + ESC + b"2")
     out += GS + b"L\x00\x00" + GS + b"W" + bytes((dot_width & 0xFF, dot_width >> 8))
     out += raster_command(render_number_ticket(receipt, dot_width, job.get("logo_base64")))
-    out += ESC + b"d\x05" + GS + b"V\x00"
+    out += ESC + b"d\x05" + GS + b"V\x42\x00"
     return bytes(out)
 
 
@@ -699,7 +700,7 @@ def kitchen_ticket_bytes(job):
     dot_width = printer_dot_width(printer)
     out = bytearray(ESC + b"@" + ESC + b"2")
     out += raster_command(render_kitchen_ticket(receipt, dot_width))
-    out += ESC + b"d\x05" + GS + b"V\x00"
+    out += ESC + b"d\x05" + GS + b"V\x42\x00"
     return bytes(out)
 
 
@@ -847,20 +848,45 @@ def send_label_to_cups(job, printer):
         if result.returncode != 0:
             detail = result.stderr.strip() or result.stdout.strip() or "未知錯誤"
             raise RuntimeError(f"CUPS 列印失敗：{detail}")
-        deadline = time.monotonic() + max(60, len(image_paths) * 20)
-        while time.monotonic() < deadline:
-            pending = subprocess.run(
-                ["lpstat", "-W", "not-completed", "-o", queue],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if not pending.stdout.strip():
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("CUPS 標籤列印逾時，已停止後續標籤")
+def send_receipt_to_cups(job, printer):
+    """Use the vendor XP-58 driver for raster receipts and cutter control."""
+    queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
+    if not queue or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for char in queue):
+        raise RuntimeError("CUPS 出單機佇列名稱無效")
+    receipt = job.get("receipt") or {}
+    width = printer_dot_width(printer)
+    action = job["action"]
+    if action == "print_kitchen":
+        image = render_kitchen_ticket(receipt, width)
+    elif action == "print_number_ticket":
+        image = render_number_ticket(receipt, width, job.get("logo_base64"))
+    elif action == "print_shift_report":
+        image = render_shift_report(receipt, width, job.get("logo_base64"))
+    else:
+        image = render_receipt(receipt, width, job.get("logo_base64"))
+
+    image = image.point(lambda value: 0 if value < 210 else 255, mode="1")
+    height_mm = max(20, image.height / 8)
+    with tempfile.TemporaryDirectory(prefix="stalleasy-receipt-") as temp_dir:
+        image_path = Path(temp_dir) / "receipt.png"
+        image.save(image_path, format="PNG", dpi=(203, 203))
+        result = subprocess.run(
+            [
+                "lp", "-d", queue,
+                "-o", f"media=Custom.48x{height_mm:.1f}mm",
+                "-o", "PageCutType=1PartialCutPage",
+                "-o", "FeedCutAfterJobEnd=0None",
+                "-o", "scaling=100",
+                str(image_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if result.returncode != 0:
+            detail = result.stderr.strip() or result.stdout.strip() or "未知錯誤"
+            raise RuntimeError(f"CUPS 出單失敗：{detail}")
 
 
 def cups_queue_available(queue):
@@ -876,6 +902,49 @@ def cups_queue_available(queue):
     except (OSError, subprocess.TimeoutExpired):
         return False
     return result.returncode == 0 and "disabled" not in result.stdout.lower()
+
+
+def cups_queue_usb_path(queue, wait_seconds=3):
+    """Resolve a CUPS USB queue to its current /dev/usb/lpN by serial number.
+
+    Kernel lp numbers depend on connection order and can swap whenever either
+    printer is unplugged.  CUPS URIs retain the physical printer serial, so use
+    that identity for raw ESC/POS commands such as the cash-drawer pulse.
+    """
+    if not queue or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for char in queue):
+        return None
+    try:
+        result = subprocess.run(
+            ["lpstat", "-v", queue],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0 or ":" not in result.stdout:
+        return None
+    uri = result.stdout.split(":", 1)[1].strip()
+    serial = urllib.parse.parse_qs(urllib.parse.urlparse(uri).query).get("serial", [""])[0]
+    if not serial:
+        return None
+
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        for sys_device in sorted(Path("/sys/class/usbmisc").glob("lp*")):
+            serial_path = sys_device.resolve() / "device" / ".." / "serial"
+            try:
+                device_serial = serial_path.resolve().read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if device_serial == serial:
+                path = Path("/dev/usb") / sys_device.name
+                ensure_usb_device_node(path)
+                return path
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(0.1)
 
 
 def native_text_width(value):
@@ -1027,7 +1096,7 @@ def receipt_bytes(job):
     # Feed past the cutter before cutting so the final receipt lines are not
     # clipped. C58H installations with a cutter accept GS V after this feed.
     out += ESC + b"d\x05"
-    out += GS + b"V\x00"
+    out += GS + b"V\x42\x00"
     return bytes(out)
 
 
@@ -1078,8 +1147,23 @@ def send_to_printer(job, printer):
     job = {**job, "printer": printer}
     if (
         printer["type"] == "usb"
+        and job["action"] == "open_drawer"
         and str(printer.get("usb_path") or "").startswith("cups:")
-        and job["action"] in {"print_label", "test_print"}
+    ):
+        queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
+        resolved_path = cups_queue_usb_path(queue)
+        printer = {
+            **printer,
+            "usb_path": str(resolved_path or printer.get("usb_fallback_path") or "/dev/usb/lp0"),
+        }
+        job = {**job, "printer": printer}
+    if (
+        printer["type"] == "usb"
+        and str(printer.get("usb_path") or "").startswith("cups:")
+        and (
+            job["action"] == "print_label"
+            or (job["action"] == "test_print" and label_dimensions_mm(printer) is not None)
+        )
     ):
         queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
         if cups_queue_available(queue):
@@ -1089,6 +1173,22 @@ def send_to_printer(job, printer):
             **printer,
             "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0",
         }
+        job = {**job, "printer": printer}
+    if (
+        printer["type"] == "usb"
+        and str(printer.get("usb_path") or "").startswith("cups:")
+        and job["action"] in {"print_receipt", "print_kitchen", "print_number_ticket", "print_shift_report", "test_print"}
+    ):
+        queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
+        if cups_queue_available(queue):
+            send_receipt_to_cups(job, printer)
+            return
+        printer = {**printer, "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0"}
+        job = {**job, "printer": printer}
+    # CUPS handles printable documents, but cash-drawer pulses are raw ESC/POS
+    # control bytes and must go directly to the printer's USB character device.
+    if printer["type"] == "usb" and str(printer.get("usb_path") or "").startswith("cups:"):
+        printer = {**printer, "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0"}
         job = {**job, "printer": printer}
     data = command_bytes(job)
     if printer["type"] == "network":
@@ -1157,6 +1257,9 @@ def ensure_usb_device_node(path):
         return
 
     device_number_path = Path("/sys/class/usbmisc") / path.name / "dev"
+    deadline = time.monotonic() + 3
+    while not device_number_path.exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
     try:
         major_text, minor_text = device_number_path.read_text(encoding="ascii").strip().split(":", 1)
         path.parent.mkdir(parents=True, exist_ok=True)
