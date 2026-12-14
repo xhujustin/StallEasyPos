@@ -7,7 +7,6 @@ import { Store, FileText, DollarSign, LogOut, LayoutDashboard, Settings } from '
 import { cn } from '@/lib/utils';
 import { useCartStore } from '@/lib/store/cart-store';
 import { useAuthStore } from '@/lib/store/auth-store';
-import { SyncIndicator } from '@/components/pos/sync-indicator';
 import styles from './layout.module.css';
 
 import { useState, useEffect } from 'react';
@@ -135,7 +134,6 @@ export default function POSLayout({ children }: { children: React.ReactNode }) {
                 </nav>
 
                 <div className={styles.footer}>
-                    <SyncIndicator />
                     <button
                         onClick={() => {
                             document.cookie = 'token=; path=/; max-age=0';

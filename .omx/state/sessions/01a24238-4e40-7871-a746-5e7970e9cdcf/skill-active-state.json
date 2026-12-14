@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "active": true,
+  "skill": "code-review",
+  "keyword": "code review",
+  "phase": "planning",
+  "activated_at": "2026-12-01T15:30:16.573Z",
+  "updated_at": "2026-12-04T18:01:59.928Z",
+  "source": "keyword-detector",
+  "session_id": "01a24238-4e40-7871-a746-5e7970e9cdcf",
+  "thread_id": "",
+  "turn_id": "01a24238-4fc8-78d2-9bcf-74c35b51de39",
+  "active_skills": [
+    {
+      "skill": "code-review",
+      "phase": "planning",
+      "active": true,
+      "activated_at": "2026-12-01T15:30:16.573Z",
+      "updated_at": "2026-12-04T18:01:59.928Z",
+      "session_id": "01a24238-4e40-7871-a746-5e7970e9cdcf",
+      "thread_id": "",
+      "turn_id": "01a24238-4fc8-78d2-9bcf-74c35b51de39"
+    }
+  ]
+}

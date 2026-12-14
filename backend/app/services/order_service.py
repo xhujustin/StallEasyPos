@@ -115,19 +115,33 @@ class OrderService:
         order_items = []
         calculated_total = 0.0
 
-        for item_in in order_in.items:
-            # Fetch product for snapshot
-            product = None
-            if item_in.product_id:
-                product_result = await db.execute(
-                    select(Product)
-                    .where(Product.id == item_in.product_id)
-                    .options(
-                        selectinload(Product.materials).selectinload(ProductMaterial.material)
-                    )
+        product_ids = {item.product_id for item in order_in.items if item.product_id}
+        option_ids = {option.option_id for item in order_in.items for option in item.options or ()}
+        products = {}
+        if product_ids:
+            result = await db.scalars(
+                select(Product)
+                .where(Product.store_id == store_id, Product.id.in_(product_ids))
+                .options(selectinload(Product.materials).selectinload(ProductMaterial.material))
+            )
+            products = {product.id: product for product in result}
+
+        options = {}
+        if option_ids:
+            result = await db.execute(
+                select(ProductAttributeOption, ProductAttribute.product_id)
+                .join(ProductAttribute, ProductAttribute.id == ProductAttributeOption.attribute_id)
+                .where(
+                    ProductAttributeOption.id.in_(option_ids),
+                    ProductAttribute.product_id.in_(products),
                 )
-                product = product_result.scalars().first()
-            
+                .options(selectinload(ProductAttributeOption.materials).selectinload(OptionMaterial.material))
+            )
+            options = {(product_id, option.id): option for option, product_id in result}
+
+        for item_in in order_in.items:
+            product = products.get(item_in.product_id)
+
             if product:
                 name_snapshot = product.name
                 price_snapshot = float(product.price)
@@ -166,23 +180,7 @@ class OrderService:
                     # one negative row for the original ingredient and one positive row
                     # for its replacement. Cost and stock therefore use the same signed
                     # adjustment and cancellation can reverse it exactly.
-                    # 查詢選項並預加載耗材設定
-                    # 注意: 這裡是在迴圈中查詢，若選項極多可能會影響效能 (N+1)，但在 POS 場景下通常選項不多。
-                    # 優化方向: 可先收集所有 option_id 一次查詢。
-                    opt_result = await db.execute(
-                        select(ProductAttributeOption)
-                        .join(
-                            ProductAttribute,
-                            ProductAttribute.id == ProductAttributeOption.attribute_id,
-                        )
-                        .where(ProductAttributeOption.id == opt_in.option_id)
-                        .where(ProductAttribute.product_id == product.id)
-                        .options(
-                            selectinload(ProductAttributeOption.materials)
-                            .selectinload(OptionMaterial.material)
-                        )
-                    )
-                    db_option = opt_result.scalars().first()
+                    db_option = options.get((product.id, opt_in.option_id))
 
                     if db_option is None or not db_option.is_active:
                         raise HTTPException(
@@ -357,7 +355,8 @@ class OrderService:
         end_date: Optional[date] = None,
         search: Optional[str] = None,
         shift_id: Optional[int] = None,
-        limit: int = 100
+        limit: int = 100,
+        offset: int = 0,
     ) -> List[Order]:
         """
         取得店鋪訂單列表 (支援篩選)
@@ -389,7 +388,8 @@ class OrderService:
         # For now, let's load created_by.
         result = await db.execute(
             query
-            .order_by(Order.created_at.desc())
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .offset(offset)
             .limit(limit)
             .options(
                 selectinload(Order.items),

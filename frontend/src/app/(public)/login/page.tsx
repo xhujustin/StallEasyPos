@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,10 +14,12 @@ import { authApi } from '@/lib/api/auth';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { jwtDecode } from 'jwt-decode';
 import { settingsApi } from '@/lib/api/settings';
+import { apiClient } from '@/lib/api/client';
 
 export default function LoginPage() {
     const router = useRouter();
     const [username, setUsername] = useState('');
+    const [needsSetup, setNeedsSetup] = useState(false);
     const [pin, setPin] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -27,6 +30,7 @@ export default function LoginPage() {
 
     // Load remembered username on mount
     useEffect(() => {
+        apiClient.get('/auth/bootstrap-status').then(response => setNeedsSetup(response.data.data.needs_setup)).catch(() => {});
         const hostname = window.location.hostname.toLowerCase();
         setIsLocalAccess(['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname));
         const rememberedUsername = localStorage.getItem('remembered_username');
@@ -75,6 +79,7 @@ export default function LoginPage() {
     // Keyboard support
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.target instanceof HTMLElement && e.target.closest('button, a')) return;
             if (e.key >= '0' && e.key <= '9') {
                 e.preventDefault();
                 handleInput(e.key);
@@ -245,6 +250,7 @@ export default function LoginPage() {
                                     value={pin}
                                     onFocus={() => setActiveField('pin')}
                                     readOnly
+                                    onChange={e => setPin(e.target.value)}
                                     placeholder="••••••"
                                     className={cn(
                                         "text-center text-3xl tracking-widest font-bold h-16 bg-slate-50 border-2 transition-all duration-200 px-14",
@@ -314,9 +320,8 @@ export default function LoginPage() {
                         {loading ? '登入中...' : '登入'}
                     </Button>
 
-                    <div className={styles.hint}>
-                        不分職位，請統一使用店鋪帳號與 PIN 碼登入
-                    </div>
+                    {needsSetup && <Link href="/login/setup" className="block rounded-lg border border-amber-300 bg-amber-50 p-4 text-center text-sm font-semibold text-amber-950">全新系統？設定第一位老闆與店鋪</Link>}
+                    <div className="grid grid-cols-2 gap-3 border-t pt-4 text-center text-sm"><Link href="/login/register" className="rounded-lg bg-slate-50 px-3 py-3 font-medium hover:bg-slate-100">建立個人帳號</Link><Link href="/login/recover" className="rounded-lg bg-slate-50 px-3 py-3 font-medium hover:bg-slate-100">忘記帳號或密碼</Link></div>
                 </CardContent>
             </Card>
         </div>

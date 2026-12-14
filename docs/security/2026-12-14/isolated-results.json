@@ -1,0 +1,21 @@
+{
+  "anonymous_materials": {
+    "status": 200,
+    "service_called": true
+  },
+  "anonymous_categories": {
+    "status": 200,
+    "service_called": true
+  },
+  "anonymous_shift_expenses": {
+    "status": 200,
+    "service_called": true
+  },
+  "anonymous_void_expense_mock_only": {
+    "status": 204,
+    "service_called": true
+  },
+  "protected_products_status": 401,
+  "old_version_token_status": 401,
+  "delete_path_escapes_uploads_mock_only": true
+}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/auth-store';
+import Providers from '../../providers';
 import { shiftApi } from '@/lib/api/shifts';
 
 
@@ -59,9 +60,9 @@ export default function POSLayout({
     }
 
     return (
-        <>
+        <Providers>
             {children}
             {modal}
-        </>
+        </Providers>
     );
 }

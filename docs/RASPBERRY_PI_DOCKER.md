@@ -1,5 +1,10 @@
 # Raspberry Pi 5 Docker 部署指南
 
+## 12/14：重新新增自動備份
+
+全域管理員於後台「系統設定 → 資料庫備份與還原」啟用自動備份並選週期。Docker 的 JSON 備份存於 `stalleasy-pos_backups_data` volume（容器內 `/app/backups`）；備份檔不含商品圖片，應定期複製到另一台設備。非 Docker 部署可設定 `AUTO_BACKUP_DIR` 指定備份資料夾。
+
+
 適用於全新 Raspberry Pi 5。若要在 Pi 本機自動開啟全螢幕 POS，請安裝 **Raspberry Pi OS with desktop 64-bit**；純伺服器才選 Lite。​​本專案與 Docker 都以 `arm64` 為目標，請勿選 32-bit 映像。
 
 ## 全自動安裝（建議）
@@ -207,3 +212,10 @@ docker compose exec -T db pg_dump -U stalleasy -d stalleasypos -Fc > ~/backups/s
 - 使用官方 27W 電源與主動散熱
 - 正式營運使用 USB 3 SSD 或 NVMe，不建議長期只用 microSD
 - 配置 UPS，降低結帳寫入途中斷電的風險
+
+### 12/01 預設憑證初始化
+
+容器啟動以初始化模式執行預設憑證腳本，保留既有密碼、管理員身分與已設定的 PIN。只有明確執行 `./scripts/linux/repair-login.sh` 才會重設預設帳號憑證。
+## 12/14：新增首次老闆設定與報表歸檔
+
+新安裝時先在 `.env` 設定隨機 `BOOTSTRAP_CODE`（至少 12 碼），並維持 `SEED_INITIAL_DATA=false`、`SETUP_DEFAULT_CREDENTIALS=false`。啟動後到 `/login/setup` 建立老闆與第一間店鋪，保存一次性救援碼。`backups_data` volume 掛載於容器 `/app/backups`，自動備份 JSON 和經後台上傳歸檔的報表 PDF 存放於此。備份或轉移主機時應一併複製此 volume；資料庫 JSON 還原不會還原 PDF 檔案。

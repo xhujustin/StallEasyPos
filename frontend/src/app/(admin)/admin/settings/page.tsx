@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import AccountForm from '@/components/account-form';
+import DatabaseBackup from '@/components/admin/database-backup';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { settingsApi, SettingScope } from '@/lib/api/settings';
@@ -1078,6 +1080,7 @@ export default function AdminSettingsPage() {
             </div>
 
 
+            <div className="mt-10 space-y-6"><AccountForm mode="code" />{user?.is_admin && <DatabaseBackup />}</div>
             {(user?.is_admin || user?.stores?.some(store => store.id === selectedStoreId && store.user_role === 'owner')) && (
                 <div className="mt-10 rounded-2xl border border-red-200 bg-red-50 p-6 flex items-center justify-between gap-6">
                     <div>

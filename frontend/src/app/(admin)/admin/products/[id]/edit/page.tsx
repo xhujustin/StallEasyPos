@@ -498,70 +498,70 @@ export default function EditProductPage() {
                             </div>
 
                             <div className="bg-gray-50 rounded-xl border border-gray-100 overflow-hidden mb-8">
-                                <table className="w-full text-left">
-                                    <thead>
-                                        <tr className="bg-gray-100/50 text-[11px] uppercase tracking-wider text-gray-500 font-bold border-b border-gray-200">
-                                            <th className="w-12 px-3 py-3 text-center">排序</th>
-                                            <th className="px-6 py-3">耗材項目</th>
-                                            <th className="px-6 py-3 text-right">消耗量</th>
-                                            <th className="px-6 py-3 text-right">單位成本</th>
-                                            <th className="px-6 py-3 text-right">小計</th>
-                                            <th className="px-6 py-3 text-center">操作</th>
-                                        </tr>
-                                    </thead>
-                                    <DndContext sensors={recipeSensors} collisionDetection={closestCenter} onDragEnd={handleRecipeDragEnd}>
-                                        <SortableContext items={productMaterials.map(material => material.material_id)} strategy={verticalListSortingStrategy}>
-                                    <tbody className="divide-y divide-gray-200/50">
-                                        {productMaterials.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={6} className="px-6 py-12 text-center text-gray-400 italic">尚未設定配方內容</td>
-                                            </tr>
-                                        ) : (
-                                            productMaterials.map((pm) => {
-                                                const material = materials.find(m => m.id === pm.material_id) || pm.material;
-                                                const subtotal = (material?.unit_cost || 0) * pm.quantity;
-                                                return (
-                                                    <SortableRecipeRow key={pm.material_id} id={pm.material_id}>
-                                                        {({ attributes, listeners }) => (<>
-                                                        <td className="px-3 py-4 text-center">
-                                                            <button
-                                                                type="button"
-                                                                {...attributes}
-                                                                {...listeners}
-                                                                className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing"
-                                                                title="拖曳調整配方順序"
-                                                            >
-                                                                <GripVertical size={18} />
-                                                            </button>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="font-bold text-gray-800">{material?.name || '未知耗材'}</div>
-                                                            <div className="mt-1 text-[11px] text-gray-400">{material?.group_name || '未分類'}</div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right">
-                                                            <span className="font-mono text-gray-900">{parseFloat(Number(pm.quantity).toFixed(4))}</span>
-                                                            <span className="text-[10px] text-gray-400 ml-1">{material?.unit}</span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right text-gray-400 text-xs">${parseFloat(Number(material?.unit_cost || 0).toFixed(4))}</td>
-                                                        <td className="px-6 py-4 text-right font-bold text-gray-600">${subtotal.toFixed(2)}</td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleRemoveMaterial(pm.material_id)}
-                                                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                                            >
-                                                                <Trash2 size={16} />
-                                                            </button>
-                                                        </td>
-                                                        </>)}
-                                                    </SortableRecipeRow>
-                                                );
-                                            })
-                                        )}
-                                    </tbody>
-                                        </SortableContext>
-                                    </DndContext>
-                                </table>
+                                <DndContext sensors={recipeSensors} collisionDetection={closestCenter} onDragEnd={handleRecipeDragEnd}>
+                                    <SortableContext items={productMaterials.map(material => material.material_id)} strategy={verticalListSortingStrategy}>
+                                        <table className="w-full text-left">
+                                            <thead>
+                                                <tr className="bg-gray-100/50 text-[11px] uppercase tracking-wider text-gray-500 font-bold border-b border-gray-200">
+                                                    <th className="w-12 px-3 py-3 text-center">排序</th>
+                                                    <th className="px-6 py-3">耗材項目</th>
+                                                    <th className="px-6 py-3 text-right">消耗量</th>
+                                                    <th className="px-6 py-3 text-right">單位成本</th>
+                                                    <th className="px-6 py-3 text-right">小計</th>
+                                                    <th className="px-6 py-3 text-center">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-200/50">
+                                                {productMaterials.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={6} className="px-6 py-12 text-center text-gray-400 italic">尚未設定配方內容</td>
+                                                    </tr>
+                                                ) : (
+                                                    productMaterials.map((pm) => {
+                                                        const material = materials.find(m => m.id === pm.material_id) || pm.material;
+                                                        const subtotal = (material?.unit_cost || 0) * pm.quantity;
+                                                        return (
+                                                            <SortableRecipeRow key={pm.material_id} id={pm.material_id}>
+                                                                {({ attributes, listeners }) => (<>
+                                                                <td className="px-3 py-4 text-center">
+                                                                    <button
+                                                                        type="button"
+                                                                        {...attributes}
+                                                                        {...listeners}
+                                                                        className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing"
+                                                                        title="拖曳調整配方順序"
+                                                                    >
+                                                                        <GripVertical size={18} />
+                                                                    </button>
+                                                                </td>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="font-bold text-gray-800">{material?.name || '未知耗材'}</div>
+                                                                    <div className="mt-1 text-[11px] text-gray-400">{material?.group_name || '未分類'}</div>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-right">
+                                                                    <span className="font-mono text-gray-900">{parseFloat(Number(pm.quantity).toFixed(4))}</span>
+                                                                    <span className="text-[10px] text-gray-400 ml-1">{material?.unit}</span>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-right text-gray-400 text-xs">${parseFloat(Number(material?.unit_cost || 0).toFixed(4))}</td>
+                                                                <td className="px-6 py-4 text-right font-bold text-gray-600">${subtotal.toFixed(2)}</td>
+                                                                <td className="px-6 py-4 text-center">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleRemoveMaterial(pm.material_id)}
+                                                                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                                    >
+                                                                        <Trash2 size={16} />
+                                                                    </button>
+                                                                </td>
+                                                                </>)}
+                                                            </SortableRecipeRow>
+                                                        );
+                                                    })
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </SortableContext>
+                                </DndContext>
                             </div>
 
                             {/* Add Material Tool */}

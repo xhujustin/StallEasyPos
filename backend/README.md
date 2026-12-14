@@ -47,7 +47,6 @@ backend/
 │   ├── models/         # SQLAlchemy 資料庫模型 (ORM)
 │   ├── schemas/        # Pydantic 資料驗證模型
 │   ├── services/       # 業務邏輯層
-│   └── workers/        # 非同步任務與排程
 ├── requirements.txt    # Python 依賴清單
 └── Dockerfile          # 容器化部署設定
 ```

@@ -19,7 +19,7 @@ printf '%s\n' \
   'alembic upgrade head' \
   'python scripts/check_db.py' \
   'python -m app.initial_data' \
-  'python scripts/setup_defaults.py' > "$EXPECTED"
+  'python scripts/setup_defaults.py --bootstrap' > "$EXPECTED"
 
 diff -u "$EXPECTED" "$CALL_LOG"
 grep -q '^COPY scripts ./scripts$' backend/Dockerfile

@@ -278,7 +278,7 @@ export default function ClosingPage() {
         try {
             const diff = actual - expectedCash;
             const closedShift = await shiftApi.close(shift.id, { final_cash: actual });
-            const ordersResponse = await orderApi.list(selectedStoreId!, { shift_id: shift.id });
+            const ordersResponse = await orderApi.listAll(selectedStoreId!, { shift_id: shift.id });
             const printPayload = buildShiftPrintPayload(closedShift, ordersResponse.data, actual, expectedCash);
             window.dispatchEvent(new Event('shift-data-changed'));
 

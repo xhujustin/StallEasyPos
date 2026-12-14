@@ -1,0 +1,682 @@
+[
+  {
+    "file": "backend/app/api/v1/api.py",
+    "sha256": "4097f7b1eb7bf0a6bd053994ebdb3ffda4d8f7dccde6476059d6a7e39bf04653"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/adjustments.py",
+    "sha256": "c74344f92d81a8ea9d72e32f1b53eff91534a24b5dcd30ae96adca6617f17443"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/audit.py",
+    "sha256": "27f72477aa84b68c7755057d9d50f321d17d14087a3fa73e16fd06b5e3b0b7cd"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/auth.py",
+    "sha256": "2652df31cf2cb488bdae084a5cf41e1e0afe997e58abecf3260aa610718ab0e3"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/backup.py",
+    "sha256": "fbbb45336eb9042acc1f4f46112160d4d296a6591ac9963a654204c5fa13e09d"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/categories.py",
+    "sha256": "473d3561e7c0a9cbfb637de3346736e64110da387064d7aead4762034c64de63"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/closing.py",
+    "sha256": "c2220b2a0736bf248e494a7c7b4d652c53740a56e4c436dd0f3469145f78ee1d"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/dashboard.py",
+    "sha256": "a39148602dc19d3ce45daf31f95c182b11a9391339297c6b04b75c508ee28479"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/hardware.py",
+    "sha256": "d16fa8d29bb4fb0167ab9739fdb7554c6f5f947711d5287b6c61664d01981d11"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/invoices.py",
+    "sha256": "16d91cc43010b3fe6fe81ca49c0faf82106b589280988e9937469691d3d56309"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/materials.py",
+    "sha256": "df1f34b9e02b9eb27d06bd9a138cdcdedd34b313f775e62a58e367f97e9af2bb"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/orders.py",
+    "sha256": "5c4ff9a385fb951b4cbf8de1e1137fad842da18bce87a1214220a1cdf7dc6955"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/payments.py",
+    "sha256": "ae5615d18e846477205f8b9a13582de3a65f2839bd8c8a3dc4eb7b8945810d3a"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/products.py",
+    "sha256": "6a6b63152899c27d57394af100749c4638f937f2d2e46c5194a4637cd90be976"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/settings.py",
+    "sha256": "1537b0b79b9bad8592fc01882968ea06f73a37d34a87d9b33f958187e08bdfd8"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/shifts.py",
+    "sha256": "f6531aec7ccaa378a2791b59c0552305ed9c10b9783dad3d77bb64e115447124"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/stores.py",
+    "sha256": "0c1ca4973e0510524cc22a057dbc51c1ca034206a3b63efe14683a693d43432d"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/system.py",
+    "sha256": "c23eaf96c6e417c90764f8a02fb0fd9b68866895ed039d064043c6f29aa35e34"
+  },
+  {
+    "file": "backend/app/api/v1/endpoints/users.py",
+    "sha256": "29bec4a62784efdd3b45cd6efe3a39efd756a052df9f1c8999367239dadafdf7"
+  },
+  {
+    "file": "backend/app/core/config.py",
+    "sha256": "2d483fa497c2fa4a885d3e6852f74e9da064a8613de723c7e587aceb6a32c9c0"
+  },
+  {
+    "file": "backend/app/core/database.py",
+    "sha256": "70a7963e1698fd14d60c86578f8f21166eeb782aa63640fb2245c712d21f6117"
+  },
+  {
+    "file": "backend/app/core/deps.py",
+    "sha256": "fb5587f42a53439161fe8b371510724f210f6bc6270955093193817cc404183c"
+  },
+  {
+    "file": "backend/app/core/exceptions.py",
+    "sha256": "8944dd4715eb56922fa11d935506b84cc9fc113ebbcdb1e9dc26cb93e5441ec0"
+  },
+  {
+    "file": "backend/app/core/logging.py",
+    "sha256": "749e2a670a3c98594d223de46d36c6e7ecf39efbc37085dcee61252d0d2e9cf7"
+  },
+  {
+    "file": "backend/app/core/security.py",
+    "sha256": "74487d6418ad4d1cd8d4f18ad0df0997ab703d80b0503a2b65a9970d72b04908"
+  },
+  {
+    "file": "backend/app/initial_data.py",
+    "sha256": "3d717de77384f40d414ac10e5ab20388435b26e8e68ee75692861573e9fa089a"
+  },
+  {
+    "file": "backend/app/main.py",
+    "sha256": "3f237309f27af14d8ee7fe84c8425f2d7bc7e5eaba59486a7fc5a7ed0a7d2356"
+  },
+  {
+    "file": "backend/app/models/adjustment.py",
+    "sha256": "c9f5f935be3457bd155d759b9672fb97bb0a1774f5c88330c05911daf0f72c42"
+  },
+  {
+    "file": "backend/app/models/audit.py",
+    "sha256": "897b6129bb450b8e10b1c155f9e9f6fb01e076318c371c6a80440c19db8304f6"
+  },
+  {
+    "file": "backend/app/models/base.py",
+    "sha256": "a99d1dd511c3ecca8ac16caaecbc3d62653807279ec3e6c88adcf22222c4740c"
+  },
+  {
+    "file": "backend/app/models/category.py",
+    "sha256": "32195135811ae4b4d6592092d28d1fd61fd5bf82e727896926b5894eddc97d62"
+  },
+  {
+    "file": "backend/app/models/closing.py",
+    "sha256": "e8882858b918b67594d7528ef2ae8344bb0d9913b2a1ab12a4bbc32718e4b516"
+  },
+  {
+    "file": "backend/app/models/invoice.py",
+    "sha256": "ae00b25e082ded54c5df75aed2b885a5f12ec3252bad72faa964361b4ac0e588"
+  },
+  {
+    "file": "backend/app/models/material.py",
+    "sha256": "5c83b7d3e0265695086fa192c4c70b813d1726088370faa999a8e7a252cb3a7a"
+  },
+  {
+    "file": "backend/app/models/material_composition.py",
+    "sha256": "0d125b05d04059f3ccf99188532858d8797e6e67f3119f813aa2903b81c2bd47"
+  },
+  {
+    "file": "backend/app/models/material_group.py",
+    "sha256": "f2bec8c42eeb1013b259cdd3f44b689321ee156963184255421b6924c4c7bded"
+  },
+  {
+    "file": "backend/app/models/material_inventory.py",
+    "sha256": "71f6e4bd8e926a53a4ef5950d8b1f1542a18ad7fa62b13c378235e1bf29bf6b3"
+  },
+  {
+    "file": "backend/app/models/order.py",
+    "sha256": "06ed94dde5d674812704c7ffd7179baa8eeffa07fd11597bf2c416eca4836c52"
+  },
+  {
+    "file": "backend/app/models/payment.py",
+    "sha256": "70ae65c63cc4d8bd509c0debd00aba645ccb8a47fcb271ecf814eafa1a5d9b4d"
+  },
+  {
+    "file": "backend/app/models/product.py",
+    "sha256": "abfab5f26556583a41b692136cd3d7d98e3e44b96d1b59409f6547ccde1c8ac7"
+  },
+  {
+    "file": "backend/app/models/product_attribute.py",
+    "sha256": "26981a8efb8a7a1fcdd8744d8fef3bcd8d090d2d7d9f67c5417e78cda7b450a4"
+  },
+  {
+    "file": "backend/app/models/product_material.py",
+    "sha256": "02a2cd995e94a1723e4c86be0b9cb1a90353d0fd612664a69db5cfde9e4fafde"
+  },
+  {
+    "file": "backend/app/models/shift.py",
+    "sha256": "41af64d698a84d7adb8a743864fc8d0fe00c961779f641a8fe32ea4093110399"
+  },
+  {
+    "file": "backend/app/models/store.py",
+    "sha256": "9669df4a0419be1bffcbd47f8c97ee9d8deb81559fdf461763778ad1780b6b50"
+  },
+  {
+    "file": "backend/app/models/store_setting.py",
+    "sha256": "adcee323753e2549db4739c2e36a138cb55c722af465ff863536e2c6b4cb5480"
+  },
+  {
+    "file": "backend/app/models/system_setting.py",
+    "sha256": "d7c299926ac2918de98a039d455323de98a7bec13885a89dfcd8017eec35c95b"
+  },
+  {
+    "file": "backend/app/models/user.py",
+    "sha256": "188f6c8b40db40271919c7f59a758fc5b80830ac06ddee36e6e5179dc1f2131c"
+  },
+  {
+    "file": "backend/app/schemas/account.py",
+    "sha256": "a13cc0548185a864e7caa7289ed4ba8bcdc69d5f73f4ec54a0c7277821a349ac"
+  },
+  {
+    "file": "backend/app/schemas/adjustments.py",
+    "sha256": "04ff5c743f5febf58a57e659e3e596651b4e853256b3a6a97b3df655d1932eec"
+  },
+  {
+    "file": "backend/app/schemas/audit.py",
+    "sha256": "94a5def2824a512a211b537b401908ab81e4c8ced131931ba0fc0810f91a70d7"
+  },
+  {
+    "file": "backend/app/schemas/auth.py",
+    "sha256": "1f0d297e6a4c4bae8b780010297fe0bf64973528dfc6a0393fddd6d868821985"
+  },
+  {
+    "file": "backend/app/schemas/categories.py",
+    "sha256": "6953678370bbbe8f37186e776645b6ce315cfee3fdc9e47c196efef11d973a31"
+  },
+  {
+    "file": "backend/app/schemas/closing.py",
+    "sha256": "2b990f015a6e8db1d0c9faad261bdad718551c5347a549d11eb66edd99eee73d"
+  },
+  {
+    "file": "backend/app/schemas/common.py",
+    "sha256": "38ace7f1987470bce22d9571c2459ca1b3f60f5134e2bfd7cc3d72434ae356d7"
+  },
+  {
+    "file": "backend/app/schemas/dashboard.py",
+    "sha256": "49ff18add4118b54d9278d1295ae3b9fae5e8b7fb159ebbb3e8922605de3fe50"
+  },
+  {
+    "file": "backend/app/schemas/hardware.py",
+    "sha256": "3b9148f4fdb8ecf5310f34158ca79d1796012c99e6c2c8a88ab35d396ebc1323"
+  },
+  {
+    "file": "backend/app/schemas/invoices.py",
+    "sha256": "7e6842e1e4dd847f72d595f5dcea9be325b1b2e829a01e96b75b0b6e6310af7b"
+  },
+  {
+    "file": "backend/app/schemas/materials.py",
+    "sha256": "79a4383cbcf0f6b4e7dfade389db7f5112c359274ec8bc406bc624409991ac2d"
+  },
+  {
+    "file": "backend/app/schemas/orders.py",
+    "sha256": "4f80eab1ada79e6812e1651acb1fe26419a24954af890173cbe36c60781e285f"
+  },
+  {
+    "file": "backend/app/schemas/payments.py",
+    "sha256": "7f4ee25c903e989be238d9ff7941aa48349cde1b68aedeae0165d11f5daa50ee"
+  },
+  {
+    "file": "backend/app/schemas/products.py",
+    "sha256": "ac53cc8de60cf3bf215553c069f505781b292386e1ab594e248b73619400239f"
+  },
+  {
+    "file": "backend/app/schemas/product_attributes.py",
+    "sha256": "cad8b66943fa6e02704db1963684d5130532c39db28fce3e0acae6a1eca527cc"
+  },
+  {
+    "file": "backend/app/schemas/settings.py",
+    "sha256": "7a39a4876f2467720ed6a453d9d3fd750f8d844883438116e486fa7c65022094"
+  },
+  {
+    "file": "backend/app/schemas/shift.py",
+    "sha256": "2f651e82ea0fd5fc4df1860191e2f2c59416dee0ef692c0ebb69953c3afc1a62"
+  },
+  {
+    "file": "backend/app/schemas/stores.py",
+    "sha256": "5a4febb5af323ef170cade681e19c1efce1dd8b4ae87654ae611fde5d4093784"
+  },
+  {
+    "file": "backend/app/schemas/users.py",
+    "sha256": "a848a67f933da1afd529de5f42b32ac30a236a04e3e9f0245359202687bef135"
+  },
+  {
+    "file": "backend/app/seed_multi_stores.py",
+    "sha256": "e626770b141d5c39216fcd102cccbefcfec6d06184dddc79071aab21ebe6ebbf"
+  },
+  {
+    "file": "backend/app/seed_products.py",
+    "sha256": "04716b5e4c7a585da36c5df14aed0f473d259b0a8caf6a184ef4a5cadc959244"
+  },
+  {
+    "file": "backend/app/seed_product_management.py",
+    "sha256": "584cd60def6d1ed9f276b443f96c6007ea6ae06d635514c12044361225374dfc"
+  },
+  {
+    "file": "backend/app/services/account_service.py",
+    "sha256": "221ccacc782472eadd47f85e3e7ab321303e447bbc7b09e6002a8c498a8a24d6"
+  },
+  {
+    "file": "backend/app/services/adjustment_service.py",
+    "sha256": "acf93726b0cc02730ae1d2d2ee3dabf7ae5c3c77a8897383a68b51c29375e8eb"
+  },
+  {
+    "file": "backend/app/services/audit_service.py",
+    "sha256": "2435249e6ec57ef0fadb63dcec9ba8ee586b6f4539772afd3df6edb78c078ad5"
+  },
+  {
+    "file": "backend/app/services/auth_service.py",
+    "sha256": "77a4ca495910e9444b3b2ba8b62cd8d51573e79fe8bd6f5113a0d0eb03bf9977"
+  },
+  {
+    "file": "backend/app/services/auto_backup_service.py",
+    "sha256": "b1438db18578f6d5b42bf217cc75620ab24c8b245bd522739f8e0349bea7a5d8"
+  },
+  {
+    "file": "backend/app/services/backup_service.py",
+    "sha256": "5a83b5296e7b83d179a19a792a4be1c620b0b8ea478a47eb94120553a3d76dd1"
+  },
+  {
+    "file": "backend/app/services/category_service.py",
+    "sha256": "ec39afd0285cbd2597286af041004b2401c5597b0d82430fd12f3f777f9d5901"
+  },
+  {
+    "file": "backend/app/services/closing_service.py",
+    "sha256": "329b22c482f14913d1d298742179acaf227f18770a729ccba29d3702c59695b3"
+  },
+  {
+    "file": "backend/app/services/dashboard_service.py",
+    "sha256": "a12313a5c8a238f97539095d9ebdf94a8028c0ff9429c370c60b5881ad08d269"
+  },
+  {
+    "file": "backend/app/services/hardware_service.py",
+    "sha256": "9afafbfda41e787580e2244e5365b4ac39b760095eac30839c9dfd8c071956a6"
+  },
+  {
+    "file": "backend/app/services/invoice_service.py",
+    "sha256": "ea81abeff6882a88a9c663c768c84975f6fa1c1aa449b9f7c07382576b6488dd"
+  },
+  {
+    "file": "backend/app/services/material_service.py",
+    "sha256": "bc86232c7e12506964fa39917d2b1aa03c167f7ceb41018ad08e5b0cd6adcc88"
+  },
+  {
+    "file": "backend/app/services/order_service.py",
+    "sha256": "a28524939de14279fcb297bef8cacb194ea2d0721d860008e54e1ee70abc7d1a"
+  },
+  {
+    "file": "backend/app/services/payment_service.py",
+    "sha256": "1e377cd30f9e48303b1d56533c0ce1116e6a09f8c18ef04e6fc8db28d752fff0"
+  },
+  {
+    "file": "backend/app/services/product_service.py",
+    "sha256": "fbd29e9bfc5164dfd38287bab7a9a64fdf858f997681a254949f75470f4be7d1"
+  },
+  {
+    "file": "backend/app/services/setting_service.py",
+    "sha256": "4612523beb583a1fd4629878a6f7616620c2573c738609ae7ef97d00913fddc3"
+  },
+  {
+    "file": "backend/app/services/shift_service.py",
+    "sha256": "34c3e6332f10e90b6bc2c58b168b6c74ba7a335eb0881332cb3a41ac9d07151c"
+  },
+  {
+    "file": "backend/app/services/store_clock.py",
+    "sha256": "505ed22fb39a49171fe2153ddfea0815ed804f9dcfcc09114f85f37fb1cfed38"
+  },
+  {
+    "file": "backend/app/services/store_service.py",
+    "sha256": "7015be6c27daba5d0f5d71c27b9abe4d2f6574ba57e422d0853f820b3bf195b4"
+  },
+  {
+    "file": "backend/app/services/upload_service.py",
+    "sha256": "1ad462b0e4cd65c373c997341db7c0cbf3422e907347c9c0993a3aa645d5c197"
+  },
+  {
+    "file": "backend/app/services/user_service.py",
+    "sha256": "2818713aa06d30d52be8e6c62816efde0a2e4b6c69778b51b1ae4f863a485007"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/dashboard/page.tsx",
+    "sha256": "b09414a23414129643de633a65a57e52ce25fa5e5f692fa56731f5c2f486c276"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/invoices/page.tsx",
+    "sha256": "c3129572fd7a5d4abecbba860ebf2ffa9e4d21a5eb76cc3d8d52bf945b9e9f30"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/materials/page.tsx",
+    "sha256": "de524572aab9bc78d259fce778b1c165d4567de46f8690820460836745802f70"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/materials/[id]/page.tsx",
+    "sha256": "adb4d756e75cf7f7fd28226d62b00db4eb139aec66f1216cb007c5cf1e802501"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/orders/page.tsx",
+    "sha256": "559f29460d3840535dda789878c6f856b6c7598dc3247ab09429bf0420184316"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/page.tsx",
+    "sha256": "6744530be31311cb46d57ded0ebd0fdd4238c75c616830cd418a8e690ee6064d"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/products/categories/page.tsx",
+    "sha256": "4f6ed5f3dee8a929b05fbdeffc3a847317768c4ea44befa4270430ee835128a1"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/products/new/page.tsx",
+    "sha256": "17f5b4977e44e0b12ce05f7e8f45e96721dcdce088e7e64f798bee2f02862fc1"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/products/page.tsx",
+    "sha256": "e34ed1d4a936065cafda9000855bb32c87e73819a78a7a3982e552f64d1b05f4"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/products/[id]/edit/page.tsx",
+    "sha256": "19548145b58abd1637eaa737762ce4243a3cf3e9ade3e846d4d9b048c581d144"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/reports/page.tsx",
+    "sha256": "afa969663ac73d04fc3fd2270405cfc2471169c18b6dd4c0aa19eb4c88c14ffb"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/reports/print/page.tsx",
+    "sha256": "ec0a76b0ef14042346aeb17cbe346881e1f05b8acf24660fb6b3a3fff1104224"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/settings/page.tsx",
+    "sha256": "df0c353effa5b1e878157e3b44565ce23b71f5617cb5a1d777f1f5f40e7b51a1"
+  },
+  {
+    "file": "frontend/src/app/(admin)/admin/users/page.tsx",
+    "sha256": "5a9ba13dc0cb175aaa31512ab494bccde168228a06d6c09af7d013b87ec1b343"
+  },
+  {
+    "file": "frontend/src/app/(admin)/layout.tsx",
+    "sha256": "209ecc50a83e952505e0cab957b528fd27a240c30836b7e8dfa7e0b2bcbfdd9f"
+  },
+  {
+    "file": "frontend/src/app/(pos)/layout.tsx",
+    "sha256": "670be23982dd70d43a7a75f9cb947b29dc89fabe8fcfe0fdff26661b7833f85b"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/@modal/(.)checkout/page.tsx",
+    "sha256": "92ccebd121ecf197af2ebc3f6c7454eabf52eb969f760308e0f3d21ad4569940"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/@modal/default.tsx",
+    "sha256": "253775b2d9e05dc01361ae763dd494d8e61b1ef14dbb974b3a99d73886f9b89e"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/checkout/page.tsx",
+    "sha256": "03ecadb501e06dfec32011465e983d7b7c33fab886ab151d501c9606c62972d0"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/closing/page.tsx",
+    "sha256": "e7e2c08232387f4fcd430053c6a3ad2f0f6b004d65e8a43413f31f069b656236"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/layout.tsx",
+    "sha256": "175e51b2c09d55d88dcccd30723f19b1d1ed18e06ba3a73a01c1ee19e216a281"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/opening/page.tsx",
+    "sha256": "b6406757c22e3760278e1bfa1c2f821202723c295d71db11bed0865e6f75c7a6"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/orders/page.tsx",
+    "sha256": "5aee681984b5de86a5e325392e8e96dbdd703deee9683f0ab6ce42524e76f966"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/page.tsx",
+    "sha256": "d137e41310e8cc0649ffba314813b2c84a4c0a98b2324111ac59bef548b15261"
+  },
+  {
+    "file": "frontend/src/app/(pos)/pos/settings/page.tsx",
+    "sha256": "a638d40bdcdb5cd069f20673eb0ed0d66703c126edb767dc96aa0d6ae37d0bf1"
+  },
+  {
+    "file": "frontend/src/app/(public)/login/page.tsx",
+    "sha256": "31067d3fd244b806b39457d5d256d47ee4d407eb107b444e81a84827b65ea90b"
+  },
+  {
+    "file": "frontend/src/app/(public)/login/recover/page.tsx",
+    "sha256": "807fa8e33147f564656517352efc09b1fcfe379e90457ac244c11951e98a493b"
+  },
+  {
+    "file": "frontend/src/app/(public)/login/register/page.tsx",
+    "sha256": "c8dadcaf6ef5db5c8d502381a8cb4de42fafdbbbca402975958c019ba62c59c6"
+  },
+  {
+    "file": "frontend/src/app/(public)/select-store/page.tsx",
+    "sha256": "6acec42afd0e8b94fae0248ebd40085b5a47c28730cb7b34005b8ca6d797938a"
+  },
+  {
+    "file": "frontend/src/app/layout.tsx",
+    "sha256": "4f4d02f6b5c18f2a3ffc8227794ffcd8024b61061ce12741e394e9ebeed7a202"
+  },
+  {
+    "file": "frontend/src/app/page.tsx",
+    "sha256": "00b9e413786ca00d162c1da0bf3a0193cccde3726bf4870cc9fde768e3316386"
+  },
+  {
+    "file": "frontend/src/app/providers.tsx",
+    "sha256": "cb0e6ee8adc011dd71d2ba6de234134efd3b1095923d1dc99f5f7d5f50596e57"
+  },
+  {
+    "file": "frontend/src/components/account-form.tsx",
+    "sha256": "9801464cbbf790fa4db03d3633f9dedb99b2a38cee371fb7165795d5ea5a1322"
+  },
+  {
+    "file": "frontend/src/components/admin/database-backup.tsx",
+    "sha256": "f0ef82dcec92484cbf4ec4e34d304b63329eddf6a32d0dc4376292beaf170153"
+  },
+  {
+    "file": "frontend/src/components/admin/products/AttributeManager.tsx",
+    "sha256": "2bfd37b05b00e39ad34a3bf16ff72addd93468f3d12a391339e76c2248d42533"
+  },
+  {
+    "file": "frontend/src/components/admin/products/CopyAttributesDialog.tsx",
+    "sha256": "30fdc4c0817db93f03ca083cfd7e47a9be7a348f32cbf7977a2f74535696bec0"
+  },
+  {
+    "file": "frontend/src/components/admin/products/CopyRecipeDialog.tsx",
+    "sha256": "ad312820df4a24a26ab3ee75ce8b72b826784d4cf4ecf91e45f61113ba48c81b"
+  },
+  {
+    "file": "frontend/src/components/admin/products/SortableAttributeGroup.tsx",
+    "sha256": "fab3b668e5027dd9bef56cea45ead59cb5821d402f21f1764e539b1c9a586f22"
+  },
+  {
+    "file": "frontend/src/components/admin/products/SortableOption.tsx",
+    "sha256": "d4adae8a1b3d1334a470290d0de45ec43938e45e1d143a29c2b15122046dfe3f"
+  },
+  {
+    "file": "frontend/src/components/orders/OrderDetailModal.tsx",
+    "sha256": "2e0a32478017556b324f4c5ca44b051983da9ecf7b0df50fe7fa13883e77c679"
+  },
+  {
+    "file": "frontend/src/components/pos/CashManagementDialog.tsx",
+    "sha256": "18b4662671cd0f4d92867e75f1418b5fb5aae593ead4a64b98b6a3e341f5425d"
+  },
+  {
+    "file": "frontend/src/components/pos/checkout-modal.tsx",
+    "sha256": "8bbe436bec3ce861097b2cbbf7d94fe58c24cdfda254f7cdda7457fb6c9922cb"
+  },
+  {
+    "file": "frontend/src/components/pos/manager-pin-dialog.tsx",
+    "sha256": "a9fa41f3671f9db440848d7f1aee955d02d88eb4c7f2d991351fc962f5f602f3"
+  },
+  {
+    "file": "frontend/src/components/pos/ProductOptionDialog.tsx",
+    "sha256": "81cc9afffc68cff9ca542eaf860b3c28215497a892e05a0182abc62dc5b52473"
+  },
+  {
+    "file": "frontend/src/components/ui/alert.tsx",
+    "sha256": "dc78e1d0b66138fc625777697f9c8da4a75722bb851f35e605336a86924048cf"
+  },
+  {
+    "file": "frontend/src/components/ui/badge.tsx",
+    "sha256": "0e0096a206a76c4b6e9307257e8ae3f927bc66446c8b7965eef5c7fd1b80d7e0"
+  },
+  {
+    "file": "frontend/src/components/ui/button.tsx",
+    "sha256": "bd547a6d2e64a37abc4b6294936b776ba35aeb7e48b5ee513f1a48221c644ca9"
+  },
+  {
+    "file": "frontend/src/components/ui/card.tsx",
+    "sha256": "b0eaaddb642ccd241f040d8faaad416746cef984275ffe9c6e3509a2ad1636ce"
+  },
+  {
+    "file": "frontend/src/components/ui/dialog.tsx",
+    "sha256": "d19142e764c5d2c9c196f823f2be04fd540150a6360aa34565087e9d07e0efb0"
+  },
+  {
+    "file": "frontend/src/components/ui/input.tsx",
+    "sha256": "aca03c716617068c0581b2284b3bddd0d3c3be8d8889bdb4f11168f8f779f1d7"
+  },
+  {
+    "file": "frontend/src/components/ui/label.tsx",
+    "sha256": "43e7cadacf1e0d71c1668dc388271656d2db8c4d45f2144d52d594f9aca31ca5"
+  },
+  {
+    "file": "frontend/src/components/ui/scroll-area.tsx",
+    "sha256": "f8897619c1262826b8f60ba10a7c3423e5a71cd4ad157524cbd3b97184574cd3"
+  },
+  {
+    "file": "frontend/src/components/ui/sonner.tsx",
+    "sha256": "f4d2c855754828ceed89ad6455aa8082f80566d82c3ab79b8db5271c5102b632"
+  },
+  {
+    "file": "frontend/src/components/ui/table.tsx",
+    "sha256": "3499c3195b236768875a5b06ea2a6f8bc91d69c6f11c8c832517289ca2841b25"
+  },
+  {
+    "file": "frontend/src/components/ui/textarea.tsx",
+    "sha256": "f4116519cf2a95d8bff688cde4708108adcee13d8f5fe484fc627ba318399824"
+  },
+  {
+    "file": "frontend/src/lib/api/auth.ts",
+    "sha256": "22c4e90756d2fc0ffc2eb30317a32c44eb58eb55cc06501f06d70cf93807802a"
+  },
+  {
+    "file": "frontend/src/lib/api/categories.ts",
+    "sha256": "5e07e0dbe22d9d868e651b37456dd1c1c48327d89e84805938a1623a45cc0ff9"
+  },
+  {
+    "file": "frontend/src/lib/api/client.ts",
+    "sha256": "089c25e6e3911f36d48f1f3ed4029531d760e08ca6ca4d7851348c580b1c6a61"
+  },
+  {
+    "file": "frontend/src/lib/api/dashboard.ts",
+    "sha256": "b12d774ac206dc831060e72de8edc0829a1795d83f35e390b314ac47f94c0c5b"
+  },
+  {
+    "file": "frontend/src/lib/api/hardware.ts",
+    "sha256": "5e1e4d0c61ef04e33304d00a9838d8052f1257add0f553bb6e7c9a27715563cf"
+  },
+  {
+    "file": "frontend/src/lib/api/materials.ts",
+    "sha256": "a2a46ce3f0ee475b9622e2303ed9a1ed216e43808b070fef7611cb187e4d5237"
+  },
+  {
+    "file": "frontend/src/lib/api/orders.ts",
+    "sha256": "f1b9bd7f75feef4b56e77ea7584a691324242753d3a4c7d6f33f3761253941d0"
+  },
+  {
+    "file": "frontend/src/lib/api/products.ts",
+    "sha256": "8c577ad68087abbcebc2dc8b05efb21f146e66110745373a88fd6e974d8c306e"
+  },
+  {
+    "file": "frontend/src/lib/api/settings.ts",
+    "sha256": "6b8ddd4480723173328471b1f1d9a0ab88f7343bc2161b289040f783037e601e"
+  },
+  {
+    "file": "frontend/src/lib/api/shifts.ts",
+    "sha256": "9bf8d9ffc839ef392549ba879a2945b8881efb94c342cd9de2f10169dc30e0a8"
+  },
+  {
+    "file": "frontend/src/lib/api/stores.ts",
+    "sha256": "efb86a8b3720f1fac7563ff9a8fb9e548bca3611c67616fd6e8275293a6277a5"
+  },
+  {
+    "file": "frontend/src/lib/api/users.ts",
+    "sha256": "0533b78fd90dc8c095cd9066c7866f7dd11905fd87acc4cf2bc0fe9618654f1f"
+  },
+  {
+    "file": "frontend/src/lib/device.ts",
+    "sha256": "d000e79bb0398b26bfcea6c199d1fe06b36b713eb11517fc8299b286a1e6b0e9"
+  },
+  {
+    "file": "frontend/src/lib/material-units.ts",
+    "sha256": "ab7477a1041a962bdca6eeec6cc917b4cf3820e07ae092c429d023715450babd"
+  },
+  {
+    "file": "frontend/src/lib/store/auth-store.ts",
+    "sha256": "7c9053979d22755c8fbf9ddd41b07373d38094f842a7d702484e8aa644c60eb5"
+  },
+  {
+    "file": "frontend/src/lib/store/cart-store.ts",
+    "sha256": "20e4048e172d99220a00dc004eef791c1818d8bcd67e396e3031b19fafd931f6"
+  },
+  {
+    "file": "frontend/src/lib/utils.ts",
+    "sha256": "8cb5bc3962df027ce12666efa34b46f4f095dbab6a64f7e44c7831d51d8ca3bb"
+  },
+  {
+    "file": "frontend/src/proxy.ts",
+    "sha256": "bb5a8fff8b9d0218a0f9181ddefe4e225d47dbca7e05ae62e22c5c70279980e3"
+  },
+  {
+    "file": "compose.yaml",
+    "sha256": "f68f9b15ac3a29d017dad0317604ee8f135543479442b9c32d5ce7076fcbc34a"
+  },
+  {
+    "file": "frontend/next.config.ts",
+    "sha256": "edefbf975e84bed8d9d2261c685e4115c908e3f265940d0644a05b098214a9b0"
+  },
+  {
+    "file": "frontend/package.json",
+    "sha256": "b4da2300aec1cbf72db6695db4ad91984f22467dac84a163003345a20bdfa610"
+  },
+  {
+    "file": "frontend/package-lock.json",
+    "sha256": "40400abe04426cdde6f5f63620884526b06ee8644064c3efe4639703dc94d637"
+  },
+  {
+    "file": "backend/requirements.txt",
+    "sha256": "6357151a7f6b23d21232f8c932dc2062218efbfbe7bdc8b10ab17a7b67f1b8bc"
+  },
+  {
+    "file": "backend/Dockerfile",
+    "sha256": "3626192e431d98a8aaf26f02802db1240fa9c0b4c291ce68a20a3ba247e43602"
+  },
+  {
+    "file": "frontend/Dockerfile",
+    "sha256": "cb8529db9833769702218e3c4d4de08cd1ce0fc38cdf5cbdd527c584cb489409"
+  }
+]

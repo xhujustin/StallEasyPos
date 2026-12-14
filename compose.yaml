@@ -29,15 +29,18 @@ services:
       PROJECT_NAME: StallEasyPos
       API_V1_STR: /api/v1
       BACKEND_CORS_ORIGINS: '["http://localhost:3000"]'
-      SEED_INITIAL_DATA: ${SEED_INITIAL_DATA:-true}
-      SETUP_DEFAULT_CREDENTIALS: ${SETUP_DEFAULT_CREDENTIALS:-true}
+      SEED_INITIAL_DATA: ${SEED_INITIAL_DATA:-false}
+      SETUP_DEFAULT_CREDENTIALS: ${SETUP_DEFAULT_CREDENTIALS:-false}
+      BOOTSTRAP_CODE: ${BOOTSTRAP_CODE:-}
       SEED_SAMPLE_PRODUCTS: ${SEED_SAMPLE_PRODUCTS:-false}
       HOST_CONTROL_DIR: /app/host-control
+      AUTO_BACKUP_DIR: /app/backups
       TZ: Asia/Taipei
     ports:
       - "8000:8000"
     volumes:
       - uploads_data:/app/uploads
+      - backups_data:/app/backups
       - /var/lib/stalleasy/control:/app/host-control
     depends_on:
       db:
@@ -70,3 +73,4 @@ services:
 volumes:
   postgres_data:
   uploads_data:
+  backups_data:

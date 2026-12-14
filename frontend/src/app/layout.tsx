@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import Providers from "./providers"; // Import the client provider
-import SyncInitializer from "@/components/sync-initializer";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
@@ -33,11 +31,8 @@ export default function RootLayout({
       <body
         className="antialiased bg-slate-50 text-slate-900"
       >
-        <Providers>
-          <SyncInitializer />
-          {children}
-          <Toaster position="top-center" richColors />
-        </Providers>
+        {children}
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

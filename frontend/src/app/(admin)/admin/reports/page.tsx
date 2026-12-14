@@ -6,7 +6,6 @@ import { shiftApi, Shift } from '@/lib/api/shifts';
 import { Button } from '@/components/ui/button';
 import { RefreshCcw, FileText, ChevronDown, ChevronRight, ArrowUpRight, ArrowDownRight, User, ChevronLeft, Calendar, Search, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ReportPreviewModal } from '@/components/reports/ReportPreviewModal'; // Modal is technically unused now
 
 export default function AdminReportsPage() {
     const router = useRouter();
@@ -23,7 +22,6 @@ export default function AdminReportsPage() {
     const [startDate, setStartDate] = useState<string>(today);
     const [endDate, setEndDate] = useState<string>(today);
     const [searchTerm, setSearchTerm] = useState<string>('');
-    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
