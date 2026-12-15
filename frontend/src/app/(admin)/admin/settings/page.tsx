@@ -607,6 +607,9 @@ export default function AdminSettingsPage() {
                                         </p>
                                     </div>
                                 </div>
+                                <div className="mt-6 border-t border-gray-100 pt-6">
+                                    <AccountForm mode="code" embedded />
+                                </div>
                             </div>
                         )}
                     </div>
@@ -1080,7 +1083,7 @@ export default function AdminSettingsPage() {
             </div>
 
 
-            <div className="mt-10 space-y-6"><AccountForm mode="code" />{user?.is_admin && <DatabaseBackup />}</div>
+            {user?.is_admin && <div className="mt-10"><DatabaseBackup /></div>}
             {(user?.is_admin || user?.stores?.some(store => store.id === selectedStoreId && store.user_role === 'owner')) && (
                 <div className="mt-10 rounded-2xl border border-red-200 bg-red-50 p-6 flex items-center justify-between gap-6">
                     <div>

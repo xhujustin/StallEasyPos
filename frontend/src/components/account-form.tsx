@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export function apiError(error: unknown) {
     const err = error as { response?: { data?: { detail?: string } }; message?: string };
     return err.response?.data?.detail || err.message || '操作失敗';
 }
 
-export default function AccountForm({ mode }: { mode: 'register' | 'recover' | 'code' }) {
+export default function AccountForm({ mode, embedded = false }: { mode: 'register' | 'recover' | 'code'; embedded?: boolean }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
@@ -32,7 +33,10 @@ export default function AccountForm({ mode }: { mode: 'register' | 'recover' | '
         } catch (err) { setError(apiError(err)); }
         finally { setBusy(false); }
     }
-    return <section className="mx-auto w-full max-w-lg rounded-xl border bg-white p-6 space-y-4">
+    return <section className={cn(
+        "w-full space-y-4",
+        embedded ? "rounded-2xl border border-amber-100 bg-amber-50/40 p-5" : "mx-auto max-w-lg rounded-xl border bg-white p-6"
+    )}>
         <h2 className="text-xl font-bold">{title}</h2>
         {mode === 'register' && <p className="text-sm">個人帳號建立後，請店主在用戶管理加入店鋪並設定 PIN。</p>}
         {mode === 'recover' && <p className="text-sm">使用保存的救援碼找回帳號及重設密碼。若沒有救援碼，請聯絡店主或系統管理員。</p>}
