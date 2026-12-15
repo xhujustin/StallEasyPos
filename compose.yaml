@@ -55,6 +55,8 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
     restart: unless-stopped
     environment:
       TZ: Asia/Taipei
