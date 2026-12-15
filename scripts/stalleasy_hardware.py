@@ -889,6 +889,110 @@ def send_receipt_to_cups(job, printer):
             raise RuntimeError(f"CUPS 出單失敗：{detail}")
 
 
+def send_receipt_bundle_to_cups(job, printer):
+    """Filter variable-length tickets with the vendor driver, then send one job."""
+    queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
+    if not queue or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for char in queue):
+        raise RuntimeError("CUPS 出單機佇列名稱無效")
+    actions = [action for action in job.get("print_actions", []) if action in {
+        "print_number_ticket", "print_receipt", "print_kitchen"
+    }]
+    if not actions:
+        return
+    receipt = job.get("receipt") or {}
+    width = printer_dot_width(printer)
+    pages = []
+    offset_x = round(float(printer.get("receipt_offset_x_mm", -1)) * 8)
+    for action in actions:
+        if action == "print_number_ticket":
+            image = render_number_ticket(receipt, width, job.get("logo_base64"))
+        elif action == "print_kitchen":
+            image = render_kitchen_ticket(receipt, width)
+        else:
+            image = render_receipt(receipt, width, job.get("logo_base64"))
+        image = image.point(lambda value: 0 if value < 210 else 255, mode="1")
+        # Short kitchen tickets can be wider than they are tall. Pad them to a
+        # portrait page so CUPS does not auto-rotate the content by 90 degrees.
+        if image.height <= image.width:
+            portrait = Image.new("1", (image.width, image.width + 1), 1)
+            portrait.paste(image, (0, 0))
+            image = portrait
+        if offset_x:
+            shifted = Image.new("1", image.size, 1)
+            shifted.paste(image, (offset_x, 0))
+            image = shifted
+        pages.append(image)
+
+    with tempfile.TemporaryDirectory(prefix="stalleasy-receipt-bundle-") as temp_dir:
+        driver_path = Path("/usr/lib/cups/filter/rastertosnailep-xprinter")
+        ppd_path = Path("/etc/cups/ppd") / f"{queue}.ppd"
+        if not driver_path.exists() or not ppd_path.exists():
+            raise RuntimeError("Xprinter CUPS 驅動檔不完整")
+        printer_data = bytearray()
+        for index, page in enumerate(pages, start=1):
+            image_path = Path(temp_dir) / f"ticket-{index}.png"
+            page.save(image_path, format="PNG", dpi=(203, 203))
+            height_mm = max(20, page.height / 8)
+            options = (
+                f"media=Custom.48x{height_mm:.1f}mm "
+                "PageCutType=1PartialCutPage DocCutType=0NoCutDoc "
+                "FeedCutAfterJobEnd=0None orientation-requested=3 scaling=100"
+            )
+            raster_environment = {
+                **os.environ,
+                "CONTENT_TYPE": "image/png",
+                "FINAL_CONTENT_TYPE": "application/vnd.cups-raster",
+                "PPD": str(ppd_path),
+                "PRINTER": queue,
+                "USER": "root",
+                "CHARSET": "utf-8",
+                "CUPS_DATADIR": "/usr/share/cups",
+                "CUPS_SERVERBIN": "/usr/lib/cups",
+                "CUPS_SERVERROOT": "/etc/cups",
+            }
+            raster = subprocess.run(
+                [
+                    "/usr/lib/cups/filter/imagetoraster",
+                    str(index), "root", "StallEasy", "1", options,
+                    str(image_path),
+                ],
+                capture_output=True,
+                timeout=15,
+                check=False,
+                env=raster_environment,
+            )
+            if raster.returncode != 0:
+                raise RuntimeError(f"CUPS 點陣轉換失敗：{raster.stderr.decode(errors='replace').strip()}")
+            raster_path = Path(temp_dir) / f"ticket-{index}.ras"
+            raster_path.write_bytes(raster.stdout)
+            environment = {**os.environ, "PPD": str(ppd_path)}
+            filtered = subprocess.run(
+                [str(driver_path), str(index), "root", "StallEasy", "1", options, str(raster_path)],
+                capture_output=True,
+                timeout=15,
+                check=False,
+                env=environment,
+            )
+            if filtered.returncode != 0:
+                raise RuntimeError(f"Xprinter 驅動轉換失敗：{filtered.stderr.decode(errors='replace').strip()}")
+            printer_data.extend(filtered.stdout)
+        # The bytes have already passed through the official Xprinter raster
+        # filter. Submit them as one raw CUPS job so CUPS remains the sole owner
+        # of the USB device without re-filtering or splitting the three tickets.
+        raw_path = Path(temp_dir) / "tickets.raw"
+        raw_path.write_bytes(printer_data)
+        result = subprocess.run(
+            ["lp", "-d", queue, "-o", "job-priority=100", "-o", "raw", str(raw_path)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if result.returncode != 0:
+            detail = result.stderr.strip() or result.stdout.strip() or "未知錯誤"
+            raise RuntimeError(f"CUPS 合併出單失敗：{detail}")
+
+
 def cups_queue_available(queue):
     """Only select CUPS when the configured driver queue exists and is enabled."""
     try:
@@ -902,6 +1006,36 @@ def cups_queue_available(queue):
     except (OSError, subprocess.TimeoutExpired):
         return False
     return result.returncode == 0 and "disabled" not in result.stdout.lower()
+
+
+def wait_for_cups_queue(queue, timeout_seconds=180):
+    """Wait through boot-time CUPS and USB discovery instead of using lp0."""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if cups_queue_available(queue):
+            return
+        time.sleep(0.5)
+    raise RuntimeError(f"CUPS 佇列尚未就緒：{queue}")
+
+
+def send_control_bytes_to_cups(queue, data):
+    """Send ESC/POS control bytes through CUPS without claiming usblp."""
+    if not queue or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for char in queue):
+        raise RuntimeError("CUPS 印表機佇列名稱無效")
+    wait_for_cups_queue(queue)
+    with tempfile.TemporaryDirectory(prefix="stalleasy-control-") as temp_dir:
+        raw_path = Path(temp_dir) / "control.raw"
+        raw_path.write_bytes(data)
+        result = subprocess.run(
+            ["lp", "-d", queue, "-o", "job-priority=100", "-o", "raw", str(raw_path)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or "未知錯誤"
+        raise RuntimeError(f"CUPS 控制命令失敗：{detail}")
 
 
 def cups_queue_usb_path(queue, wait_seconds=3):
@@ -1145,18 +1279,23 @@ def command_bytes(job):
 
 def send_to_printer(job, printer):
     job = {**job, "printer": printer}
+    if job["action"] == "print_receipt_bundle":
+        if printer["type"] == "usb" and str(printer.get("usb_path") or "").startswith("cups:"):
+            queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
+            wait_for_cups_queue(queue)
+            send_receipt_bundle_to_cups(job, printer)
+            return
+        for action in job.get("print_actions", []):
+            send_to_printer({**job, "action": action}, printer)
+        return
     if (
         printer["type"] == "usb"
         and job["action"] == "open_drawer"
         and str(printer.get("usb_path") or "").startswith("cups:")
     ):
         queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
-        resolved_path = cups_queue_usb_path(queue)
-        printer = {
-            **printer,
-            "usb_path": str(resolved_path or printer.get("usb_fallback_path") or "/dev/usb/lp0"),
-        }
-        job = {**job, "printer": printer}
+        send_control_bytes_to_cups(queue, command_bytes(job))
+        return
     if (
         printer["type"] == "usb"
         and str(printer.get("usb_path") or "").startswith("cups:")
@@ -1166,27 +1305,19 @@ def send_to_printer(job, printer):
         )
     ):
         queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
-        if cups_queue_available(queue):
-            send_label_to_cups(job, printer)
-            return
-        printer = {
-            **printer,
-            "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0",
-        }
-        job = {**job, "printer": printer}
+        wait_for_cups_queue(queue)
+        send_label_to_cups(job, printer)
+        return
     if (
         printer["type"] == "usb"
         and str(printer.get("usb_path") or "").startswith("cups:")
         and job["action"] in {"print_receipt", "print_kitchen", "print_number_ticket", "print_shift_report", "test_print"}
     ):
         queue = str(printer.get("usb_path") or "").removeprefix("cups:").strip()
-        if cups_queue_available(queue):
-            send_receipt_to_cups(job, printer)
-            return
-        printer = {**printer, "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0"}
-        job = {**job, "printer": printer}
-    # CUPS handles printable documents, but cash-drawer pulses are raw ESC/POS
-    # control bytes and must go directly to the printer's USB character device.
+        wait_for_cups_queue(queue)
+        send_receipt_to_cups(job, printer)
+        return
+    # Non-CUPS USB configurations still write directly to their character node.
     if printer["type"] == "usb" and str(printer.get("usb_path") or "").startswith("cups:"):
         printer = {**printer, "usb_path": printer.get("usb_fallback_path") or "/dev/usb/lp0"}
         job = {**job, "printer": printer}
@@ -1285,6 +1416,41 @@ def send(job):
             errors.append(f"{printer.get('name', printer.get('id', '印表機'))}: {exc}")
     if errors:
         raise RuntimeError("；".join(errors))
+
+
+def printer_resource_key(printer):
+    """Return the physical endpoint used to serialize writes to one printer."""
+    printer_type = str(printer.get("type") or "usb")
+    if printer_type == "network":
+        return f"network:{printer.get('ip', '')}:{printer.get('port', 9100)}"
+    if printer_type == "bluetooth":
+        return f"bluetooth:{printer.get('bluetooth_address', '')}:{printer.get('bluetooth_channel', 1)}"
+    return f"usb:{printer.get('usb_path') or printer.get('usb_fallback_path') or '/dev/usb/lp0'}"
+
+
+def finish_spooled_job(path, job, futures, failed, results):
+    """Publish the result after every target printer has finished the job."""
+    try:
+        if job["action"] == "scan_devices":
+            result = {"devices": futures[0].result()}
+        else:
+            errors = []
+            for printer, future in futures:
+                try:
+                    future.result()
+                except Exception as exc:
+                    errors.append(f"{printer.get('name', printer.get('id', '印表機'))}: {exc}")
+            if errors:
+                raise RuntimeError("；".join(errors))
+            result = {"devices": []}
+        result_path = results / f"{job['id']}.json"
+        result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        path.unlink()
+    except Exception as exc:
+        error_path = failed / f"{path.stem}.error.txt"
+        error_path.write_text(str(exc), encoding="utf-8")
+        path.replace(failed / path.name)
+        print(f"hardware job {path.name} failed: {exc}", file=sys.stderr, flush=True)
 
 
 def usb_devices():
@@ -1456,28 +1622,62 @@ def main():
     spool = Path(os.environ.get("STALLEASY_PRINTER_SPOOL", "/var/lib/stalleasy/control/printer"))
     failed = spool / "failed"
     results = spool / "results"
+    processing = spool / "processing"
     spool.mkdir(parents=True, exist_ok=True)
     failed.mkdir(exist_ok=True)
     results.mkdir(exist_ok=True)
+    processing.mkdir(exist_ok=True)
+
+    # Recover jobs claimed before an unexpected service restart.
+    for stale_path in processing.glob("*.json"):
+        target = spool / stale_path.name
+        if not target.exists():
+            stale_path.replace(target)
+
+    # Each physical endpoint owns a single-worker FIFO. A slow label printer
+    # therefore cannot occupy the receipt printer's execution lane.
+    printer_executors = {}
+    scan_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="printer-scan")
+    pending = []
     while True:
+        still_pending = []
+        for path, job, futures in pending:
+            raw_futures = futures if job["action"] == "scan_devices" else [future for _, future in futures]
+            if all(future.done() for future in raw_futures):
+                finish_spooled_job(path, job, futures, failed, results)
+            else:
+                still_pending.append((path, job, futures))
+        pending = still_pending
         for path in sorted(spool.glob("*.json"), key=lambda item: item.stat().st_mtime_ns):
+            claimed_path = processing / path.name
             try:
-                job = json.loads(path.read_text(encoding="utf-8"))
-                if job["action"] == "scan_devices":
-                    result = {"devices": scan_devices()}
-                    result_path = results / f"{job['id']}.json"
-                    result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-                else:
-                    send(job)
-                    result_path = results / f"{job['id']}.json"
-                    result_path.write_text(json.dumps({"devices": []}, ensure_ascii=False), encoding="utf-8")
-                path.unlink()
+                path.replace(claimed_path)
+                job = json.loads(claimed_path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
             except Exception as exc:
-                error_path = failed / f"{path.stem}.error.txt"
+                error_path = failed / f"{claimed_path.stem}.error.txt"
                 error_path.write_text(str(exc), encoding="utf-8")
-                path.replace(failed / path.name)
-                print(f"hardware job {path.name} failed: {exc}", file=sys.stderr, flush=True)
-        time.sleep(0.25)
+                if claimed_path.exists():
+                    claimed_path.replace(failed / claimed_path.name)
+                continue
+            if job["action"] == "scan_devices":
+                job_futures = [scan_executor.submit(scan_devices)]
+            else:
+                printers = job.get("printers") or [job["printer"]]
+                job_futures = []
+                for printer in printers:
+                    resource_key = printer_resource_key(printer)
+                    executor = printer_executors.get(resource_key)
+                    if executor is None:
+                        executor = concurrent.futures.ThreadPoolExecutor(
+                            max_workers=1,
+                            thread_name_prefix="printer-output",
+                        )
+                        printer_executors[resource_key] = executor
+                    job_futures.append((printer, executor.submit(send_to_printer, job, printer)))
+            pending.append((claimed_path, job, job_futures))
+        time.sleep(0.05)
 
 
 if __name__ == "__main__":

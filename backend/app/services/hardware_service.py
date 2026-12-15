@@ -46,6 +46,7 @@ class HardwareService:
             "print_kitchen": "kitchen",
             "print_label": "label",
             "print_number_ticket": "number_ticket",
+            "print_receipt_bundle": "receipt",
             "print_shift_report": "shift_report",
             "open_drawer": "drawer",
         }
@@ -83,6 +84,7 @@ class HardwareService:
             "printers": printers,
             "printer": printers[0] if printers else HardwareService._legacy_printer(settings),
             "receipt": receipt_payload,
+            "print_actions": job.print_actions,
         }
         logo_url = store_settings.get("logo_url", "")
         if logo_url.startswith("/static/"):

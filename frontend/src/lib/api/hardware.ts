@@ -34,12 +34,13 @@ const formatPrintedOption = (option: { option_name?: string; operation_type?: st
 };
 
 export const hardwareApi = {
-    run: async (storeId: number, action: 'print_receipt' | 'print_kitchen' | 'print_label' | 'print_number_ticket' | 'print_shift_report' | 'open_drawer' | 'test_print' | 'scan_devices', receipt?: Record<string, unknown>, printerId?: string) => {
+    run: async (storeId: number, action: 'print_receipt' | 'print_kitchen' | 'print_label' | 'print_number_ticket' | 'print_receipt_bundle' | 'print_shift_report' | 'open_drawer' | 'test_print' | 'scan_devices', receipt?: Record<string, unknown>, printerId?: string, printActions?: Array<'print_number_ticket' | 'print_receipt' | 'print_kitchen'>) => {
         const response = await apiClient.post<ResponseBase<string>>(`/hardware/jobs?store_id=${storeId}`, {
             action,
             device_id: getDeviceUUID(),
             printer_id: printerId,
             receipt,
+            print_actions: printActions,
         });
         return response.data;
     },
@@ -144,6 +145,22 @@ export const hardwareApi = {
             note: item.note || undefined,
         })),
     }, printerId),
+    printReceiptBundle: (storeId: number, order: Order, storeName: string, printActions: Array<'print_number_ticket' | 'print_receipt' | 'print_kitchen'>, printerId: string) => hardwareApi.run(storeId, 'print_receipt_bundle', {
+        order_no: String(order.order_no), shift_number: order.shift_number, store_name: storeName,
+        created_at: formatDateTime(order.created_at, order.timezone),
+        cashier: order.created_by?.nickname || order.created_by?.full_name || order.created_by?.username || '',
+        payment_method: order.delivery_platform || order.payment_provider || order.payment_method || '',
+        delivery_platform: order.delivery_platform, payment_provider: order.payment_provider,
+        subtotal: order.subtotal, service_fee: order.service_fee, tax_rate: order.tax_rate,
+        tax_mode: order.tax_mode, tax_amount: order.tax_amount, discount_amount: order.discount_amount,
+        discount_note: order.discount_note, total: order.total_amount, cash_received: order.cash_received,
+        change: order.change_amount,
+        lines: order.items.filter(item => !item.skip_printing).map(item => ({
+            name: item.name_snapshot, quantity: Number(item.quantity),
+            amount: Number(item.price_snapshot) * Number(item.quantity), unit_price: Number(item.price_snapshot),
+            options: (item.options || []).map((option: any) => formatPrintedOption(option)), note: item.note || undefined,
+        })),
+    }, printerId, printActions),
     printHeldOrder: (storeId: number, order: HeldOrder, action: HeldOrderPrintAction, storeName = 'StallEasy POS', printerId?: string, timeZone = 'Asia/Taipei') => {
         const lines = order.items.filter(item => !item.skipPrinting).map(item => ({
             name: item.name,

@@ -238,18 +238,38 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
                         if (selectedPaymentMethod === PaymentMethod.CASH && (configuredPrinters.length ? hasOutput('drawer') : device.open_cash_drawer)) {
                             await hardwareApi.openDrawer(storeId);
                         }
-                        // Number ticket comes out first, followed by the customer's receipt.
-                        if (hasPrintableItems && !currentPrintedOutputs.includes('number_ticket') && (configuredPrinters.length ? hasOutput('number_ticket') : device.print_number_ticket) && order) {
-                            await hardwareApi.printNumberTicket(storeId, order, storeName);
-                        }
-                        if (hasPrintableItems && !currentPrintedOutputs.includes('receipt') && (configuredPrinters.length ? hasOutput('receipt') : device.auto_print_receipt) && order) {
-                            await hardwareApi.printOrder(storeId, order, storeName);
-                        }
-                        if (hasPrintableItems && !currentPrintedOutputs.includes('kitchen') && configuredPrinters.length && hasOutput('kitchen') && order) {
-                            await hardwareApi.printKitchen(storeId, order, storeName);
-                        }
-                        if (hasPrintableItems && !currentPrintedOutputs.includes('label') && configuredPrinters.length && hasOutput('label') && order) {
-                            await hardwareApi.printLabels(storeId, order, storeName);
+                        if (hasPrintableItems && order && configuredPrinters.length) {
+                            const receiptOutputs = [
+                                ['number_ticket', 'print_number_ticket'],
+                                ['receipt', 'print_receipt'],
+                                ['kitchen', 'print_kitchen'],
+                            ] as const;
+                            const receiptJobs = configuredPrinters.flatMap((printer: any) => {
+                                const outputs = Array.isArray(printer.outputs) ? printer.outputs : [];
+                                const actions = receiptOutputs
+                                    .filter(([output]) => outputs.includes(output) && !currentPrintedOutputs.includes(output))
+                                    .map(([, action]) => action);
+                                return actions.length
+                                    ? [hardwareApi.printReceiptBundle(storeId, order, storeName, actions, printer.id)]
+                                    : [];
+                            });
+                            const labelJobs = !currentPrintedOutputs.includes('label') && hasOutput('label')
+                                ? [hardwareApi.printLabels(storeId, order, storeName)]
+                                : [];
+                            // The receipt and label printers have independent
+                            // hardware/CUPS queues. Submit both immediately so
+                            // sustained checkout traffic cannot make one device
+                            // wait for the other. Receipt order is preserved by
+                            // the single bundled C58 job above.
+                            const queuedJobs = await Promise.all([...receiptJobs, ...labelJobs]);
+                            await Promise.all(queuedJobs.map(job => hardwareApi.waitForJob(job.data)));
+                        } else {
+                            if (hasPrintableItems && !currentPrintedOutputs.includes('number_ticket') && device.print_number_ticket && order) {
+                                await hardwareApi.printNumberTicket(storeId, order, storeName);
+                            }
+                            if (hasPrintableItems && !currentPrintedOutputs.includes('receipt') && device.auto_print_receipt && order) {
+                                await hardwareApi.printOrder(storeId, order, storeName);
+                            }
                         }
                     } catch (hardwareError) {
                         console.error('Hardware command failed:', hardwareError);

@@ -6,6 +6,7 @@ CONTROL_DIR="/var/lib/stalleasy/control"
 
 sudo install -d -m 0777 "$CONTROL_DIR"
 sudo install -d -m 0777 "$CONTROL_DIR/printer"
+sudo install -D -m 0644 "$PROJECT_DIR/infra/modprobe/stalleasy-cups-usb.conf" /etc/modprobe.d/stalleasy-cups-usb.conf
 
 printf '%s\n' \
   '[Unit]' \
@@ -50,8 +51,8 @@ sudo tee /etc/systemd/system/stalleasy-pos.service >/dev/null
 printf '%s\n' \
   '[Unit]' \
   'Description=StallEasy POS printer and cash drawer bridge' \
-  'After=network-online.target' \
-  'Wants=network-online.target' \
+  'After=network-online.target cups.service' \
+  'Wants=network-online.target cups.service' \
   '' \
   '[Service]' \
   'Type=simple' \

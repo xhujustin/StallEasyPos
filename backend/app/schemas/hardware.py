@@ -73,10 +73,11 @@ class ShiftReportJob(BaseModel):
 
 
 class HardwareJob(BaseModel):
-    action: Literal["print_receipt", "print_kitchen", "print_label", "print_number_ticket", "print_shift_report", "open_drawer", "test_print", "scan_devices"]
+    action: Literal["print_receipt", "print_kitchen", "print_label", "print_number_ticket", "print_receipt_bundle", "print_shift_report", "open_drawer", "test_print", "scan_devices"]
     device_id: str = Field(min_length=1)
     printer_id: Optional[str] = None
     receipt: Optional[Union[ReceiptJob, ShiftReportJob]] = None
+    print_actions: list[Literal["print_number_ticket", "print_receipt", "print_kitchen"]] = Field(default_factory=list)
 
 
 class HardwareJobStatus(BaseModel):
