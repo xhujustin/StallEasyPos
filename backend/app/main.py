@@ -1,4 +1,7 @@
 from fastapi import FastAPI, Request
+from contextlib import asynccontextmanager
+import asyncio
+from app.services.auto_backup_service import scheduler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
@@ -10,7 +13,20 @@ from app.core.logging import setup_logging
 # 設定日誌
 setup_logging()
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(scheduler())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     description="StallEasy POS 後端 API 服務",
@@ -72,3 +88,7 @@ async def root():
 
 from app.api.v1.api import api_router
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# 集合路由同時接受有／無末尾斜線的網址，避免 307 跨來源轉址遺失憑證。
+from app.core.trailing_slash import CollectionSlashMiddleware
+app.add_middleware(CollectionSlashMiddleware, routes=app.router.routes)

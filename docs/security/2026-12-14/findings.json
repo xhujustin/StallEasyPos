@@ -1,0 +1,202 @@
+[
+  {
+    "id": "S01",
+    "priority": "P0",
+    "module": "框架與供應鏈",
+    "title": "Next.js 版本含重大已知漏洞",
+    "evidence": "frontend/package.json、package-lock.json；npm-audit.json",
+    "result": "鎖定 next 16.1.6，GitHub 公告 GHSA-p293-qw3h-jr36 影響 Windows 主機上的 16.0.0～16.3.3 前版本；另受 GHSA-ggv3-7p47-pfv8 rewrites request smuggling 影響。版本與平台條件吻合，未執行漏洞利用，不代表已遭入侵。",
+    "fix": "優先升級 Next.js 與 eslint-config-next 至能解決本次告警且相容的版本，重建 lockfile／部署產物；掃描建議 next 16.5.1，實作時須重新確認所有公告及版本相容性。",
+    "acceptance": "重新執行 npm audit，重大告警清除；驗證登入、API 轉送、圖片處理與正式建置。"
+  },
+  {
+    "id": "S02",
+    "priority": "P0",
+    "module": "耗材、庫存與商品分類",
+    "title": "匿名呼叫業務 API",
+    "evidence": "backend/app/api/v1/api.py；endpoints/materials.py、categories.py",
+    "result": "路由與父路由都未加入認證；服務只接受客戶端 store_id。隔離測試匿名 GET materials、categories 回傳 200 並進入服務；新增、更新、刪除及進貨路徑靜態檢查亦無認證。未對真實資料執行寫入。",
+    "fix": "所有端點先驗證帳號，再檢查店鋪成員及動作角色；store_id 篩選不等於授權。",
+    "acceptance": "匿名一律 401；其他店使用者 403／404；staff 不可進貨、刪耗材或調成本；允許的管理角色可操作。"
+  },
+  {
+    "id": "S03",
+    "priority": "P0",
+    "module": "班次、支出與現金",
+    "title": "匿名作廢支出與跨店操作缺口",
+    "evidence": "endpoints/shifts.py；services/shift_service.py",
+    "result": "current、history、stats、expenses 查詢不要求登入；DELETE 支出也不要求登入，隔離測試回傳 204 並呼叫模擬作廢服務。開結班、現金及新增支出雖需 Token，服務沒有核對班次所屬店鋪與操作角色。",
+    "fix": "班次先由 ID 找回 store_id，再執行統一授權；作廢支出與結班需主管權限及原因。",
+    "acceptance": "匿名查詢／作廢拒絕；A 店不可讀寫 B 店班次；staff 無法任意結班、補取款與作廢支出。"
+  },
+  {
+    "id": "S04",
+    "priority": "P0",
+    "module": "人員管理與角色",
+    "title": "一般店員可提升店內角色或更改他人 PIN",
+    "evidence": "endpoints/users.py:53、66、81；services/user_service.py:113；services/store_service.py:get_store_if_authorized",
+    "result": "人員新增、更新及移除只驗證店鋪成員；get_store_if_authorized 不檢查角色。update_store_user 可直接設定 role 與 PIN，缺少呼叫者角色參數與限制；因此店員能提交提升為 owner 的請求。靜態確認，未修改真實帳號。",
+    "fix": "人員管理限 owner／全域管理員；禁止自行升權、移除最後 owner；跨店共用 User 個資需有明確修改權限。",
+    "acceptance": "staff／manager 改 role、重設他人 PIN 均拒絕；合法 owner 管理成功；最後 owner 保護測試通過。"
+  },
+  {
+    "id": "S05",
+    "priority": "P0",
+    "module": "圖片刪除與檔案系統",
+    "title": "old_url 可造成上傳目錄外刪檔",
+    "evidence": "services/upload_service.py:delete_file_by_url；endpoints/products.py:upload_product_image",
+    "result": "old_url 取 /static/ 後片段直接與 uploads 拼接再 normalize，沒有檢查最終路徑仍在 uploads。隔離測試已證實 /static/../audit-sentinel.txt 可解析至目錄外；remove 已完全模擬，沒有刪除檔案。商品上傳亦未查驗 store_id 授權。",
+    "fix": "不接受任意 old_url 作為刪除依據；由資料庫取得舊檔案，驗證店鋪所有權；resolve 後檢查根目錄、符號連結與允許子目錄；新檔成功寫入後才刪舊檔。",
+    "acceptance": "目錄跳脫、絕對路徑、反斜線與跨店 URL 均不可刪檔；有效同店圖片更換正常。"
+  },
+  {
+    "id": "S06",
+    "priority": "P1",
+    "module": "登入、PIN 與救援",
+    "title": "缺少登入限流，PIN 可升級為管理登入模式",
+    "evidence": "services/auth_service.py:authenticate_user；endpoints/auth.py；schemas/users.py",
+    "result": "未發現登入、救援、註冊限流或帳號鎖定；個人帳號搭配任一店 PIN 成功時直接回傳 ADMIN 模式。PIN 欄位僅檢查長度，沒有完整數字規範；新增店員密碼不共用 RegistrationInput 強度規則。",
+    "fix": "依帳號＋來源限流、漸進退避；PIN 僅用 POS 受限模式，管理操作要求個人密碼再次驗證；所有密碼／PIN 入口共用驗證。",
+    "acceptance": "反覆失敗回 429；切換 IP 仍有帳號級限制；staff PIN 不取得管理能力；新增與重設皆符合密碼規範。"
+  },
+  {
+    "id": "S07",
+    "priority": "P1",
+    "module": "登入工作階段",
+    "title": "Docker 無期限 Token；登出僅清前端",
+    "evidence": "compose.yaml；core/security.py；frontend/src/lib/store/auth-store.ts",
+    "result": "本機設定 30 分鐘，但 compose 將 ACCESS_TOKEN_EXPIRE_MINUTES 設為 0，程式在此值不寫入 exp；前端登出不撤銷已簽發 Token。最新 get_current_user_id 已核對 token_version，隔離測試舊版本 Token 回 401，撤銷版本檢查列為通過。",
+    "fix": "移除正式環境無期限 Token；短效 access＋可撤銷 refresh／伺服器 session；登出或敏感憑證變更能撤銷對應裝置。",
+    "acceptance": "過期與已登出 Token 均拒絕；密碼救援後所有舊 Token 失效；長時間 POS 使用透過安全續期維持。"
+  },
+  {
+    "id": "S08",
+    "priority": "P1",
+    "module": "前端 Token 與頁面保護",
+    "title": "Token 可被 JavaScript 讀取",
+    "evidence": "frontend/src/lib/store/auth-store.ts；(public)/login/page.tsx；frontend/src/proxy.ts",
+    "result": "Token 透過 Zustand persist 存 localStorage，並以 document.cookie 寫入，無 HttpOnly；本次檢查登入回應也未見 CSP。proxy 讀 token／role cookie 作頁面判斷，不能取代後端權限。未發現直接 dangerouslySetInnerHTML／eval sink，不等於沒有 XSS。",
+    "fix": "改為伺服器設定 HttpOnly、Secure、SameSite session cookie；若改 cookie 驗證需同步設計 CSRF 防護；後端仍驗簽與驗權。",
+    "acceptance": "JavaScript 無法讀取 session 憑證；跨站寫入拒絕；竄改 role cookie 無法取得任何管理 API。"
+  },
+  {
+    "id": "S09",
+    "priority": "P1",
+    "module": "傳輸、區網與防火牆",
+    "title": "HTTP 登入；後端與資料庫監聽所有介面",
+    "evidence": "runtime-results.json；本機 Get-NetTCPConnection；main.py；啟動腳本與 compose",
+    "result": "登入頁透過 HTTP 回 200；3000、8000、5432 均對所有介面監聽。Windows Wi-Fi 為 Public，Node 有 Public／Any 放行規則；外部實際可達性未從第二設備或路由器驗證。API 同源轉送不提供加密，也不提供後端授權。",
+    "fix": "配置 HTTPS；本機部署後端限 127.0.0.1，資料庫限必要介面；防火牆限制 POS 子網；Docker 以服務網路連線，移除不必要 ports；停用開發模式對外服務。",
+    "acceptance": "設備以有效憑證 HTTPS 使用；設備不可直接連 8000／5432；可信網段外拒絕前端存取。"
+  },
+  {
+    "id": "S10",
+    "priority": "P1",
+    "module": "資料庫權限",
+    "title": "應用程式使用超級使用者",
+    "evidence": "runtime-results.json：rolsuper、rolcreatedb、rolcreaterole、rolbypassrls 全為 true；ssl off",
+    "result": "實際連線帳號可管理其他角色／資料庫並繞過 RLS；資料庫 TLS 關閉。statement_timeout=0，無查詢時間上限。未修改權限、設定或資料。",
+    "fix": "建立專用最小權限執行帳號，遷移帳號分離；移除 superuser／createdb／createrole／bypassrls；跨主機連線用 verify-full TLS；設定合理 timeout。",
+    "acceptance": "業務 CRUD 可用但 CREATE ROLE／跨資料庫／未授權 schema 皆拒絕；核對 pg_hba、SSL 與備份權限。"
+  },
+  {
+    "id": "S11",
+    "priority": "P1",
+    "module": "預設帳號與初始化",
+    "title": "部署可建立已知固定密碼帳號",
+    "evidence": "backend/scripts/setup_defaults.py；docker-entrypoint.sh；compose.yaml",
+    "result": "SETUP_DEFAULT_CREDENTIALS 預設 true，bootstrap 會建立固定名稱與固定 PIN 的管理帳號，亦可能補回缺少的關聯 PIN。--bootstrap 不重設已有密碼是正向控制，但未確認真實帳號是否仍用預設密碼，亦未嘗試登入。",
+    "fix": "正式部署禁用預設憑證；首次啟動產生一次性隨機憑證並強制變更；停用範例帳號，保護初始化執行權。",
+    "acceptance": "全新正式環境沒有已知固定密碼；重啟不補回預設 PIN；既有預設帳號清單與改密碼紀錄完成。"
+  },
+  {
+    "id": "S12",
+    "priority": "P1",
+    "module": "商品、設定、報表與日結",
+    "title": "店鋪成員權限過寬",
+    "evidence": "services/product_service.py；endpoints/settings.py；services/dashboard_service.py、closing_service.py、adjustment_service.py",
+    "result": "多數敏感動作僅呼叫成員檢查：店員可能改商品價格、設備與稅務設定、讀報表、建立日結及更正單。訂單狀態更新已有 manager／owner 檢查，不能因此推論其他端點也有。",
+    "fix": "定義動作權限表，集中建立 require_store_role／permission；一般讀菜單與讀成本／報表分開；SYSTEM scope 只限全域管理員。",
+    "acceptance": "逐 API 驗證匿名、staff、manager、owner、admin 五種身分與跨店組合；權限降級即時生效。"
+  },
+  {
+    "id": "S13",
+    "priority": "P1",
+    "module": "商品配方與跨店資料",
+    "title": "關聯耗材未核對同店",
+    "evidence": "services/product_service.py:create_product、update_product",
+    "result": "ProductMaterial 與 OptionMaterial 接受傳入 material_id 直接建立關聯，未查耗材是否與商品同一店；查商品又載入相關耗材。可能導致跨店耗材資訊被帶出及錯誤配方。靜態確認，未建立跨店資料。",
+    "fix": "所有關聯 ID 均批次檢查同店、有效狀態與重複項目；可增加資料庫複合鍵約束。",
+    "acceptance": "A 店商品引用 B 店耗材一律拒絕且整筆交易回滾；讀商品不帶出別店成本。"
+  },
+  {
+    "id": "S14",
+    "priority": "P1",
+    "module": "訂單、支付與帳務完整性",
+    "title": "數量／折扣／費用缺少可信邊界",
+    "evidence": "schemas/orders.py、payments.py、shift.py；services/order_service.py、payment_service.py",
+    "result": "後端會重算商品與選項價格及稅額，屬正向控制；但 quantity 沒有大於零限制，service_fee／discount_amount 直接採用客戶端值，過高折扣可把 taxable_amount 壓到 0。PaymentCreate 金額缺少正數驗證且直接標為 SUCCESS；是否為人工記帳或實際第三方支付必須明確區分。",
+    "fix": "使用 Decimal／有限數字、正數與上限驗證；費率由伺服器設定計算；折扣上限與主管授權；第三方支付需驗簽回調、金額比對與狀態機。",
+    "acceptance": "負數、NaN、Infinity、零數量、超額折扣、錯誤費率拒絕；重送不重複入帳；不接受客戶端自稱已付款。"
+  },
+  {
+    "id": "S15",
+    "priority": "P1",
+    "module": "硬體、錢箱與主機控制",
+    "title": "硬體任務缺少店鋪授權與目的地限制",
+    "evidence": "endpoints/hardware.py；services/hardware_service.py；scripts/stalleasy_hardware.py",
+    "result": "enqueue 只有登入，未檢查 store_id 所屬權；status 只驗工作 ID 字元，未查擁有者。任務會依設定連印表機 IP／port；Logo 路徑也未驗證目錄範圍。可能跨店列印、開錢箱、取得硬體狀態，及在硬體代理部署時形成內網任意連線風險。USB 有字元裝置檢查，未認定可任意寫一般檔案。",
+    "fix": "開錢箱與掃設備設定獨立權限；任務綁店鋪／裝置／使用者；印表機與目的埠採白名單；Logo 僅讀同店已驗證圖片；硬體代理用最小權限。",
+    "acceptance": "跨店任務拒絕；非核准位址／埠及越界 Logo 路徑拒絕；核准印表機正常工作。"
+  },
+  {
+    "id": "S16",
+    "priority": "P1",
+    "module": "圖片上傳與容量",
+    "title": "任意副檔名與無上限串流",
+    "evidence": "services/upload_service.py；main.py StaticFiles",
+    "result": "商品圖片保留上傳檔副檔名，沒有類型白名單、內容解碼或檔案總量上限；Logo 只有副檔名檢查。可能上傳主動內容或耗盡磁碟；是否造成同源腳本風險取決於部署圖片來源與 MIME，未以惡意檔案實測。",
+    "fix": "限制 PNG／JPEG／WebP 並實際解碼重新編碼；限制位元組、像素、每店配額與速率；靜態資源 nosniff，主動內容隔離；失敗清理暫存。",
+    "acceptance": "偽裝圖片、HTML／SVG、超大檔與解壓炸彈拒絕；正常圖片維持顯示。"
+  },
+  {
+    "id": "S17",
+    "priority": "P1",
+    "module": "稽核與異常處理",
+    "title": "稽核服務未被業務流程呼叫；錯誤洩漏",
+    "evidence": "services/audit_service.py；main.py:global_exception_handler",
+    "result": "掃描 backend/app 僅找到 log_action 定義，沒有業務呼叫；關鍵操作無一致 audit_logs 紀錄。500 回應回傳 str(exc)，且反射 Origin 並允許 credentials。",
+    "fix": "將登入、權限修改、價格／庫存、支出作廢、支付、匯出與還原寫入同交易稽核；錯誤回應僅代碼與追蹤 ID；CORS 統一白名單。",
+    "acceptance": "操作可追溯操作者、店鋪、時間及前後值；稽核不得任意刪改；錯誤不暴露 SQL、路徑或秘密。"
+  },
+  {
+    "id": "S18",
+    "priority": "P1",
+    "module": "備份、還原與個資",
+    "title": "全量敏感資料以未加密 JSON 匯出",
+    "evidence": "endpoints/backup.py；services/backup_service.py；models/user.py",
+    "result": "備份限全域管理員、使用交易預檢且不執行上傳 SQL，屬正向控制；但 JSON 包含密碼雜湊／救援碼雜湊／個資，未加密。還原預檢鎖多張表，20 MB 檢查在 JSON 解析之後；可影響營業可用性。未匯出或還原真實資料。",
+    "fix": "備份加密、完整性驗證、到期清理、二次驗證與匯出稽核；還原安排維護窗口、鎖逾時與請求大小前置限制；制定 RPO／RTO 與離線還原演練。",
+    "acceptance": "未授權無法匯出；加密檔不可直接讀；竄改備份拒絕；隔離資料庫能還原且帳務核對一致。"
+  },
+  {
+    "id": "S19",
+    "priority": "P2",
+    "module": "安全標頭、CORS 與資源限制",
+    "title": "瀏覽器防護與 API 資源上限不足",
+    "evidence": "runtime-results.json；main.py；endpoints/materials.py、shifts.py；next.config.ts",
+    "result": "登入回應未見 CSP、HSTS、nosniff、X-Frame-Options、Referrer-Policy；CORS 接受整段私有 IP。部分 limit、列表與 body 缺少統一上限；沒有安全 CI 設定證據。",
+    "fix": "HTTPS 後啟用適當標頭，CSP 先 Report-Only 再收斂；CORS 限實際網域，避免 iframe 點擊劫持；統一分頁、body、逾時及限流；CI 加 SAST／SCA／秘密掃描。",
+    "acceptance": "標頭與實際資源載入相容；未信任 Origin 拒絕；超限回 413／422／429；CI 發現重大告警時阻擋合併。"
+  },
+  {
+    "id": "S20",
+    "priority": "P1",
+    "module": "Python 依賴與修補管理",
+    "title": "固定版本落在多項公告影響範圍",
+    "evidence": "requirements.txt；pip-audit.json",
+    "result": "pip-audit 對固定 requirements 以 --no-deps 掃描，13 個套件、136 筆公告；不是 136 個已可利用漏洞。包含 Pillow、Starlette、python-multipart、cryptography 等；python-jose 此次有無修補版本告警。",
+    "fix": "依執行路徑與公告逐筆去重／驗證；協調 FastAPI／Starlette／Pydantic 版本升級，不直接跨大版本硬升；無修補項評估替代或限制受影響功能。",
+    "acceptance": "重新掃描並記錄每筆的已修復／不適用理由／補償控制與到期日，關鍵流程整合測試通過。"
+  }
+]

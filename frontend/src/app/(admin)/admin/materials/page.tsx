@@ -468,136 +468,136 @@ export default function MaterialsPage() {
                     </div>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
-                                <th className="w-12 px-3 py-4 font-semibold text-center">排序</th>
-                                <th className="px-6 py-4 font-semibold">耗材名稱</th>
-                                <th className="px-6 py-4 font-semibold text-center">單位</th>
-                                <th className="px-6 py-4 font-semibold text-right">當前庫存</th>
-                                <th className="px-6 py-4 font-semibold text-right">平均單位成本</th>
-                                <th className="px-6 py-4 font-semibold text-center">庫存狀態</th>
-                                <th className="px-6 py-4 font-semibold text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <DndContext sensors={materialSensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleMaterialDragEnd(event)}>
-                            <SortableContext items={paginatedMaterials.map(material => material.id)} strategy={verticalListSortingStrategy}>
-                        <tbody className="divide-y divide-gray-100 bg-white">
-                            {paginatedMaterials.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="px-6 py-12 text-center text-gray-400 italic">
-                                        {searchQuery
-                                            ? '找不到符合條件的耗材'
-                                            : '尚未建立任何耗材項目'}
-                                    </td>
-                                </tr>
-                            ) : (
-                                paginatedMaterials.map((material) => {
-                                    const isLowStock = material.low_stock_threshold !== null &&
-                                        Number(material.stock_quantity) <= Number(material.low_stock_threshold);
-                                    return (
-                                        <SortableMaterialRow key={material.id} materialId={material.id} disabled={savingOrder}>
-                                            {({ attributes, listeners }) => (<>
-                                            <td className="px-3 py-4 text-center">
-                                                <button
-                                                    type="button"
-                                                    {...attributes}
-                                                    {...listeners}
-                                                    disabled={savingOrder}
-                                                    className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing disabled:cursor-not-allowed"
-                                                    title="拖曳調整耗材順序"
-                                                >
-                                                    <GripVertical size={18} />
-                                                </button>
+                    <DndContext sensors={materialSensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleMaterialDragEnd(event)}>
+                        <SortableContext items={paginatedMaterials.map(material => material.id)} strategy={verticalListSortingStrategy}>
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                                        <th className="w-12 px-3 py-4 font-semibold text-center">排序</th>
+                                        <th className="px-6 py-4 font-semibold">耗材名稱</th>
+                                        <th className="px-6 py-4 font-semibold text-center">單位</th>
+                                        <th className="px-6 py-4 font-semibold text-right">當前庫存</th>
+                                        <th className="px-6 py-4 font-semibold text-right">平均單位成本</th>
+                                        <th className="px-6 py-4 font-semibold text-center">庫存狀態</th>
+                                        <th className="px-6 py-4 font-semibold text-right">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100 bg-white">
+                                    {paginatedMaterials.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={7} className="px-6 py-12 text-center text-gray-400 italic">
+                                                {searchQuery
+                                                    ? '找不到符合條件的耗材'
+                                                    : '尚未建立任何耗材項目'}
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => router.push(`/admin/materials/${material.id}`)}
-                                                    className="text-sm font-bold text-gray-900 group-hover:text-blue-600 hover:underline transition-colors text-left"
-                                                    title="查看價格與庫存履歷"
-                                                >
-                                                    {material.name}
-                                                </button>
-                                                <div className="text-[11px] text-gray-400 mt-1">{material.group_name || '未分組'}</div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-medium">
-                                                    {material.unit}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                {material.material_type === 'composite' ? <span className="text-xs text-gray-500">虛擬配方</span> : <button
-                                                    onClick={() => openStockDialog(material)}
-                                                    className={cn(
-                                                        "text-sm font-bold transition-all px-2 py-1 rounded hover:bg-gray-100 inline-block",
-                                                        isLowStock ? 'text-red-600' : 'text-gray-900'
-                                                    )}
-                                                    title="點擊修改庫存"
-                                                >
-                                                    {parseFloat(Number(material.stock_quantity).toFixed(2))}
-                                                </button>}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="text-sm text-gray-500 font-medium">
-                                                    ${parseFloat(Number(material.unit_cost).toFixed(2))}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                {material.material_type === 'composite' ? (
-                                                    <span className="text-xs font-bold text-blue-600">{material.components?.length || 0} 種原料</span>
-                                                ) : isLowStock ? (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-600 border border-red-200">
-                                                        <AlertTriangle size={12} className="shrink-0" />
-                                                        庫存吃緊
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-50 text-green-600 border border-green-200">
-                                                        庫存正常
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    {material.material_type !== 'composite' && <button
-                                                        onClick={() => openStockDialog(material)}
-                                                        className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
-                                                        title="修改庫存"
-                                                    >
-                                                        <Calculator size={16} />
-                                                    </button>}
-                                                    <button
-                                                        onClick={() => {
-                                                            if (material.material_type === 'composite') {
-                                                                setEditingComposite(material);
-                                                                setShowCompositeDialog(true);
-                                                            } else {
-                                                                openEditDialog(material);
-                                                            }
-                                                        }}
-                                                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
-                                                        title="編輯"
-                                                    >
-                                                        <Edit size={16} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteClick(material.id)}
-                                                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                                        title="刪除"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                            </>)}
-                                        </SortableMaterialRow>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                            </SortableContext>
-                        </DndContext>
-                    </table>
+                                        </tr>
+                                    ) : (
+                                        paginatedMaterials.map((material) => {
+                                            const isLowStock = material.low_stock_threshold !== null &&
+                                                Number(material.stock_quantity) <= Number(material.low_stock_threshold);
+                                            return (
+                                                <SortableMaterialRow key={material.id} materialId={material.id} disabled={savingOrder}>
+                                                    {({ attributes, listeners }) => (<>
+                                                    <td className="px-3 py-4 text-center">
+                                                        <button
+                                                            type="button"
+                                                            {...attributes}
+                                                            {...listeners}
+                                                            disabled={savingOrder}
+                                                            className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing disabled:cursor-not-allowed"
+                                                            title="拖曳調整耗材順序"
+                                                        >
+                                                            <GripVertical size={18} />
+                                                        </button>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => router.push(`/admin/materials/${material.id}`)}
+                                                            className="text-sm font-bold text-gray-900 group-hover:text-blue-600 hover:underline transition-colors text-left"
+                                                            title="查看價格與庫存履歷"
+                                                        >
+                                                            {material.name}
+                                                        </button>
+                                                        <div className="text-[11px] text-gray-400 mt-1">{material.group_name || '未分組'}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-medium">
+                                                            {material.unit}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        {material.material_type === 'composite' ? <span className="text-xs text-gray-500">虛擬配方</span> : <button
+                                                            onClick={() => openStockDialog(material)}
+                                                            className={cn(
+                                                                "text-sm font-bold transition-all px-2 py-1 rounded hover:bg-gray-100 inline-block",
+                                                                isLowStock ? 'text-red-600' : 'text-gray-900'
+                                                            )}
+                                                            title="點擊修改庫存"
+                                                        >
+                                                            {parseFloat(Number(material.stock_quantity).toFixed(2))}
+                                                        </button>}
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        <div className="text-sm text-gray-500 font-medium">
+                                                            ${parseFloat(Number(material.unit_cost).toFixed(2))}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        {material.material_type === 'composite' ? (
+                                                            <span className="text-xs font-bold text-blue-600">{material.components?.length || 0} 種原料</span>
+                                                        ) : isLowStock ? (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-600 border border-red-200">
+                                                                <AlertTriangle size={12} className="shrink-0" />
+                                                                庫存吃緊
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-50 text-green-600 border border-green-200">
+                                                                庫存正常
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            {material.material_type !== 'composite' && <button
+                                                                onClick={() => openStockDialog(material)}
+                                                                className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
+                                                                title="修改庫存"
+                                                            >
+                                                                <Calculator size={16} />
+                                                            </button>}
+                                                            <button
+                                                                onClick={() => {
+                                                                    if (material.material_type === 'composite') {
+                                                                        setEditingComposite(material);
+                                                                        setShowCompositeDialog(true);
+                                                                    } else {
+                                                                        openEditDialog(material);
+                                                                    }
+                                                                }}
+                                                                className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                                                                title="編輯"
+                                                            >
+                                                                <Edit size={16} />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteClick(material.id)}
+                                                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                                title="刪除"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                    </>)}
+                                                </SortableMaterialRow>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </SortableContext>
+                    </DndContext>
                 </div>
 
                 {/* Footer Info & Pagination */}

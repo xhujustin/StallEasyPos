@@ -1,0 +1,21 @@
+{
+  "access_token_minutes": 30,
+  "secret_key_length": 64,
+  "secret_placeholder_marker": false,
+  "db_role": {
+    "rolsuper": true,
+    "rolcreatedb": true,
+    "rolcreaterole": true,
+    "rolbypassrls": true
+  },
+  "db_ssl_enabled": "off",
+  "db_statement_timeout": "0",
+  "http_login_status": 200,
+  "security_headers": {
+    "Content-Security-Policy": false,
+    "Strict-Transport-Security": false,
+    "X-Content-Type-Options": false,
+    "X-Frame-Options": false,
+    "Referrer-Policy": false
+  }
+}

@@ -1,5 +1,7 @@
 'use client';
 
+import { toast } from 'sonner';
+
 import { useCartStore } from '@/lib/store/cart-store';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { Button } from '@/components/ui/button';
@@ -12,6 +14,39 @@ import { settingsApi } from '@/lib/api/settings';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hardwareApi } from '@/lib/api/hardware';
+
+const pendingCheckouts = new Map<number, { signature: string; key: string }>();
+
+function readPendingCheckout(storeId: number) {
+    try {
+        const saved = sessionStorage.getItem(`stalleasy:pending-checkout:${storeId}`);
+        if (saved) return JSON.parse(saved) as { signature: string; key: string };
+    } catch {
+        // Storage may be unavailable in private browsing.
+    }
+    return pendingCheckouts.get(storeId);
+}
+
+function savePendingCheckout(storeId: number, pending?: { signature: string; key: string }) {
+    if (pending) pendingCheckouts.set(storeId, pending);
+    else pendingCheckouts.delete(storeId);
+    try {
+        const storageKey = `stalleasy:pending-checkout:${storeId}`;
+        if (pending) sessionStorage.setItem(storageKey, JSON.stringify(pending));
+        else sessionStorage.removeItem(storageKey);
+    } catch {
+        // Keep the in-memory fallback when browser storage is blocked.
+    }
+}
+
+function createCheckoutKey() {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 
 interface CheckoutModalProps {
     open: boolean;
@@ -27,6 +62,7 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
     const total = totalAmount();
     const [cashReceived, setCashReceived] = useState('');
     const [isCompleted, setIsCompleted] = useState(false);
+    const [receiptStoreName, setReceiptStoreName] = useState<{ storeId: number; name: string } | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [change, setChange] = useState(0);
     const [roundingRule, setRoundingRule] = useState('round');
@@ -86,7 +122,10 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
 
     useEffect(() => {
         if (open && storeId) {
+            let active = true;
             settingsApi.getStoreProfile(storeId).then(profile => {
+                if (!active) return;
+                setReceiptStoreName({ storeId, name: profile.store_name });
                 if (profile.rounding_rule) {
                     setRoundingRule(profile.rounding_rule);
                 }
@@ -109,6 +148,7 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
                     setDiscountPresets(profile.discount_presets);
                 }
             }).catch(err => console.error("Failed to load store settings:", err));
+            return () => { active = false; };
         }
     }, [open, storeId]);
 
@@ -134,10 +174,7 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
             try {
                 // Prepare payload
                 const orderData: OrderCreate = {
-                    idempotency_key: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-                        var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
-                        return v.toString(16);
-                    }),
+                    idempotency_key: '',
                     order_no: currentOrderNo || undefined,
                     total_amount: roundedTotal,
                     subtotal: subtotalValue,
@@ -169,48 +206,56 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
                     }))
                 };
 
-                // Remove console log after debugging
-                // console.log("Sending Order Payload:", JSON.stringify(orderData, null, 2));
+                const signature = JSON.stringify(orderData);
+                const pending = readPendingCheckout(storeId);
+                orderData.idempotency_key = pending?.signature === signature
+                    ? pending.key
+                    : createCheckoutKey();
+                savePendingCheckout(storeId, { signature, key: orderData.idempotency_key });
 
                 // Call API
                 const result = await orderApi.create(storeId, orderData);
                 const order = result.data;
+                if (readPendingCheckout(storeId)?.key === orderData.idempotency_key) {
+                    savePendingCheckout(storeId);
+                }
                 const hasPrintableItems = order.items.some(item => !item.skip_printing);
 
-                // Hardware failures must not roll back a completed sale.
-                try {
-                    const [device, profile] = await Promise.all([
-                        settingsApi.getDeviceSettings(storeId),
-                        settingsApi.getStoreProfile(storeId),
-                    ]);
-                    const configuredPrinters = Array.isArray(device.printers) ? device.printers.filter((printer: any) => printer.enabled !== false) : [];
-                    const hasOutput = (output: string) => configuredPrinters.some((printer: any) =>
-                        Array.isArray(printer.outputs) && printer.outputs.includes(output)
-                    );
-                    if (selectedPaymentMethod === PaymentMethod.CASH && (configuredPrinters.length ? hasOutput('drawer') : device.open_cash_drawer)) {
-                        await hardwareApi.openDrawer(storeId);
-                    }
-                    // Number ticket comes out first, followed by the customer's receipt.
-                    if (hasPrintableItems && !currentPrintedOutputs.includes('number_ticket') && (configuredPrinters.length ? hasOutput('number_ticket') : device.print_number_ticket) && order) {
-                        await hardwareApi.printNumberTicket(storeId, order, profile.store_name);
-                    }
-                    if (hasPrintableItems && !currentPrintedOutputs.includes('receipt') && (configuredPrinters.length ? hasOutput('receipt') : device.auto_print_receipt) && order) {
-                        await hardwareApi.printOrder(storeId, order, profile.store_name);
-                    }
-                    if (hasPrintableItems && !currentPrintedOutputs.includes('kitchen') && configuredPrinters.length && hasOutput('kitchen') && order) {
-                        await hardwareApi.printKitchen(storeId, order, profile.store_name);
-                    }
-                    if (hasPrintableItems && !currentPrintedOutputs.includes('label') && configuredPrinters.length && hasOutput('label') && order) {
-                        await hardwareApi.printLabels(storeId, order, profile.store_name);
-                    }
-                } catch (hardwareError) {
-                    console.error('Hardware command failed:', hardwareError);
-                }
-
-                // Success UI
                 setChange(received - roundedTotal);
                 setIsCompleted(true);
                 clearCart();
+
+                void (async () => {
+                    try {
+                        const device = await settingsApi.getDeviceSettings(storeId);
+                        const storeName = receiptStoreName?.storeId === storeId
+                            ? receiptStoreName.name
+                            : (await settingsApi.getStoreProfile(storeId)).store_name;
+                        const configuredPrinters = Array.isArray(device.printers) ? device.printers.filter((printer: any) => printer.enabled !== false) : [];
+                        const hasOutput = (output: string) => configuredPrinters.some((printer: any) =>
+                            Array.isArray(printer.outputs) && printer.outputs.includes(output)
+                        );
+                        if (selectedPaymentMethod === PaymentMethod.CASH && (configuredPrinters.length ? hasOutput('drawer') : device.open_cash_drawer)) {
+                            await hardwareApi.openDrawer(storeId);
+                        }
+                        // Number ticket comes out first, followed by the customer's receipt.
+                        if (hasPrintableItems && !currentPrintedOutputs.includes('number_ticket') && (configuredPrinters.length ? hasOutput('number_ticket') : device.print_number_ticket) && order) {
+                            await hardwareApi.printNumberTicket(storeId, order, storeName);
+                        }
+                        if (hasPrintableItems && !currentPrintedOutputs.includes('receipt') && (configuredPrinters.length ? hasOutput('receipt') : device.auto_print_receipt) && order) {
+                            await hardwareApi.printOrder(storeId, order, storeName);
+                        }
+                        if (hasPrintableItems && !currentPrintedOutputs.includes('kitchen') && configuredPrinters.length && hasOutput('kitchen') && order) {
+                            await hardwareApi.printKitchen(storeId, order, storeName);
+                        }
+                        if (hasPrintableItems && !currentPrintedOutputs.includes('label') && configuredPrinters.length && hasOutput('label') && order) {
+                            await hardwareApi.printLabels(storeId, order, storeName);
+                        }
+                    } catch (hardwareError) {
+                        console.error('Hardware command failed:', hardwareError);
+                        toast.error('交易已完成，部分硬體工作失敗，請至訂單頁檢查並補印。');
+                    }
+                })();
             } catch (error: any) {
                 console.error("Checkout failed:", error);
                 if (error.response) {

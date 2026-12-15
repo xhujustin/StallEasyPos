@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.models.user import User, StoreUser, UserRole
 from app.core import security
 
-async def init_credentials():
+async def init_credentials(*, reset_existing: bool = True):
     engine = create_async_engine(str(settings.DATABASE_URL).replace("postgresql://", "postgresql+asyncpg://"))
     AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
@@ -33,7 +33,7 @@ async def init_credentials():
             )
             db.add(admin)
             await db.flush()
-        else:
+        elif reset_existing:
             print(f"Updating admin user: {admin_username}")
             admin.hashed_password = security.get_password_hash(admin_pin)
             admin.is_admin = True
@@ -54,7 +54,7 @@ async def init_credentials():
             )
             db.add(owner)
             await db.flush()
-        else:
+        elif reset_existing:
             print(f"Updating owner user: {owner_username}")
             owner.hashed_password = security.get_password_hash(owner_pin)
 
@@ -72,7 +72,8 @@ async def init_credentials():
             if not admin_assoc:
                 admin_assoc = StoreUser(user_id=admin.id, store_id=first_store.id, role=UserRole.OWNER)
                 db.add(admin_assoc)
-            admin_assoc.pin_hash = security.get_password_hash(admin_pin)
+            if reset_existing or admin_assoc.pin_hash is None:
+                admin_assoc.pin_hash = security.get_password_hash(admin_pin)
             
             # 設定 Owner PIN
             assoc_result = await db.execute(select(StoreUser).where(StoreUser.user_id == owner.id, StoreUser.store_id == first_store.id))
@@ -80,7 +81,8 @@ async def init_credentials():
             if not owner_assoc:
                 owner_assoc = StoreUser(user_id=owner.id, store_id=first_store.id, role=UserRole.OWNER)
                 db.add(owner_assoc)
-            owner_assoc.pin_hash = security.get_password_hash(owner_pin)
+            if reset_existing or owner_assoc.pin_hash is None:
+                owner_assoc.pin_hash = security.get_password_hash(owner_pin)
             
             print(f"Set PINs for {admin_username} and {owner_username} in store: {first_store.name}")
 
@@ -88,4 +90,4 @@ async def init_credentials():
         print("Successfully initialized credentials.")
 
 if __name__ == "__main__":
-    asyncio.run(init_credentials())
+    asyncio.run(init_credentials(reset_existing="--bootstrap" not in sys.argv[1:]))

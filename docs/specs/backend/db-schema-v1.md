@@ -1,5 +1,10 @@
 # Database Schema V1 (Commercial Grade)
 
+## 12/14：重新新增帳號救援與自動備份欄位
+
+`users.recovery_code_hash TEXT NULL UNIQUE` 保存救援碼 SHA-256 摘要；`users.token_version INTEGER NOT NULL DEFAULT 0` 用於重設密碼後撤銷舊登入憑證。`auto_backup_settings` 單筆資料保存 `enabled`、`interval_code`、`next_run_at`、`last_run_at`、`last_error`；範例 `enabled=true, interval_code='daily'` 表示每天備份。Migration 依序為 `f8b9c0d1e2f3`、`f9c0d1e2f3a4`。
+
+
 > Based on Technical Spec V1 and User Feedback (2026-02-05)
 
 ## 1. Enums & Types

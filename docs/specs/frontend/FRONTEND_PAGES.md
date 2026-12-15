@@ -1,5 +1,12 @@
 # 前端頁面結構規劃 (Frontend Page Structure)
 
+## 12/14：重新新增帳號與資料庫備份頁面
+
+- `/login` 可切換店鋪 PIN 與個人帳密登入，提供「創建新用戶」、「忘記帳號／密碼」入口。
+- `/login/register` 建立個人帳號並顯示一次性救援碼；`/login/recover` 使用救援碼找回帳號及重設密碼。
+- `/admin/settings` 可重新產生個人救援碼；全域管理員另可匯出備份、上傳 JSON 預檢、逐項手動補填或跳過，再確認補回。可開關自動備份並選每 6 小時、12 小時、每天或每週。
+
+
 **文件版本**: v1.0  
 **對應設計**: Minimalist Zen  
 **框架**: Next.js App Router
@@ -92,3 +99,39 @@
 ### 3.4 技術實作要求
 1.  **Middleware**: `middleware.ts` 進行 Route Guard，攔截未授權存取。
 2.  **Server Components**: 在 Page/Action 層級再次驗證 `session.role`，防止直接呼叫 API 繞過。
+
+
+## 12/06：修復商品與配方排序表格的 HTML 結構
+
+商品列表 `/admin/products` 與商品編輯 `/admin/products/[id]/edit` 的配方表格，將 `DndContext`、`SortableContext` 放在完整 `<table>` 外層。`DndContext` 會輸出無障礙提示用的 `<div>`，不得放在 `<table>`、`<thead>`、`<tbody>` 或 `<tr>` 內，以免造成無效 HTML 與 hydration 錯誤。
+
+結構範例：
+
+```tsx
+<DndContext onDragEnd={handleDragEnd}>
+    <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <table>
+            <thead>{/* 表頭列 */}</thead>
+            <tbody>{/* 可排序的 tr 列 */}</tbody>
+        </table>
+    </SortableContext>
+</DndContext>
+```
+
+輸出結構：表格直接子元素為 `thead`、`tbody`；拖曳無障礙提示位於表格外。商品與配方的排序事件、感測器與資料儲存格式維持既有規範。
+
+驗證：前端 `npx tsc --noEmit --incremental false` 通過，並以 TypeScript AST 檢查兩處表格的直接子節點與拖曳容器位置。實際瀏覽器拖曳操作仍需於登入後確認。
+
+## 12/14：修復耗材與庫存管理排序表格的 HTML 結構
+
+耗材與庫存管理 `/admin/materials` 的主列表同樣採用上述結構範例，將 `DndContext` 與 `SortableContext` 移至完整 `table` 外層，讓無障礙提示的 `div` 輸出在表格外，避免 hydration 錯誤。表格內保留 `thead`、`tbody` 與原本的可排序資料列；事件與排序 API 格式沿用既有規範。
+
+驗證方式：在前端執行 `npx tsc --noEmit --incremental false`，並以 TypeScript AST 掃描全前端的 `DndContext`，確認沒有容器位於 `table`、`thead`、`tbody`、`tfoot` 或 `tr` 內。瀏覽器操作確認時，進入耗材與庫存管理頁，檢查主列表與分類管理，拖曳耗材並確認排序儲存及主控台訊息。
+## 12/14：新增首次啟用與報表歸檔入口
+
+- `/login` 在全新空資料庫顯示「設定第一位老闆與店鋪」；`/login/setup` 分步輸入首次設定代碼、個人帳密、店鋪帳號與 PIN，完成後顯示一次性救援碼。
+- `/admin/reports/print` 可先以瀏覽器列印另存 PDF，再以「歸檔已下載 PDF」上傳到主機報表與備份共用目錄。瀏覽器另存位置仍由使用者選擇。
+- 後台「資料庫備份與還原」分成自動備份、立即備份及還原預覽區；缺失項可手動補填 JSON 或跳過。
+## 12/14：移除個人帳密登入切換
+
+登入頁僅顯示店鋪帳號與 PIN 鍵盤；老闆以店鋪帳號和自己的 PIN 登入，後端依店主角色核發管理模式。首次設定仍建立個人帳號及密碼，供帳號救援與管理資料使用。

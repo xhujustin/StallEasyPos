@@ -1,10 +1,13 @@
 from datetime import date
 from typing import List, Annotated
 from fastapi import APIRouter, Depends, Query, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, get_current_user_id
 from app.services.order_service import OrderService
+from app.services.store_service import StoreService
+from app.models.user import StoreUser, User, UserRole
 from app.schemas.orders import OrderCreate, OrderOut
 from app.schemas.common import ResponseBase
 
@@ -43,6 +46,7 @@ async def list_orders(
     end_date: Annotated[str | None, Query()] = None,
     search: Annotated[str | None, Query()] = None,
     shift_id: Annotated[int | None, Query()] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ):
     """
     取得店鋪訂單 (支援篩選)
@@ -57,7 +61,8 @@ async def list_orders(
         start_date=parsed_start, 
         end_date=parsed_end, 
         search=search,
-        shift_id=shift_id
+        shift_id=shift_id,
+        offset=offset,
     )
     return ResponseBase(data=orders)
 
@@ -80,5 +85,13 @@ async def update_order_status(
     except ValueError:
          raise HTTPException(status_code=400, detail=f"Invalid status: {status}")
 
+    store = await StoreService.get_store_if_authorized(db, store_id, current_user_id)
+    is_admin = await db.scalar(select(User.is_admin).where(User.id == current_user_id))
+    if not is_admin and store.owner_id != current_user_id:
+        role = await db.scalar(select(StoreUser.role).where(
+            StoreUser.store_id == store_id, StoreUser.user_id == current_user_id
+        ))
+        if role not in (UserRole.OWNER, UserRole.MANAGER):
+            raise HTTPException(status_code=403, detail="Order status update requires a manager")
     order = await OrderService.update_order_status(db, order_id, store_id, new_status)
     return ResponseBase(data=order)

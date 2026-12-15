@@ -135,9 +135,10 @@ export const orderApi = {
         return response.data;
     },
 
-    list: async (storeId: number, filters?: OrderFilter) => {
+    list: async (storeId: number, filters?: OrderFilter, offset = 0) => {
         const params = new URLSearchParams();
         params.append('store_id', storeId.toString());
+        if (offset) params.set('offset', String(offset));
 
         if (filters) {
             if (filters.status) params.append('status', filters.status);
@@ -149,6 +150,15 @@ export const orderApi = {
 
         const response = await apiClient.get<ResponseBase<Order[]>>(`/orders/?${params.toString()}`);
         return response.data;
+    },
+
+    listAll: async (storeId: number, filters: OrderFilter) => {
+        const orders: Order[] = [];
+        for (let offset = 0; ; offset += 100) {
+            const page = (await orderApi.list(storeId, filters, offset)).data;
+            orders.push(...page);
+            if (page.length < 100) return { data: orders };
+        }
     },
 
     updateStatus: async (storeId: number, orderId: number, status: string) => {

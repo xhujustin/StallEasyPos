@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from app.api.v1.endpoints import backup, report_archive
 from app.api.v1.endpoints import (
     auth,
     users,
@@ -20,6 +21,8 @@ from app.api.v1.endpoints import (
 )
 
 api_router = APIRouter()
+api_router.include_router(backup.router, prefix="/backup", tags=["backup"])
+api_router.include_router(report_archive.router, prefix="/reports", tags=["reports"])
 
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])

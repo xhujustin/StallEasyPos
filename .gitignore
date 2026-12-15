@@ -68,6 +68,7 @@ server.log
 
 # Uploads
 uploads/
+backups/
 !uploads/.gitkeep
 
 # Alembic

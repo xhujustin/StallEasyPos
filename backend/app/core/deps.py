@@ -15,7 +15,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login
 SessionDep = Annotated[AsyncSession, Depends(get_db)]
 TokenDep = Annotated[str, Depends(oauth2_scheme)]
 
-async def get_current_user_id(token: TokenDep) -> int:
+async def get_current_user_id(token: TokenDep, db: SessionDep) -> int:
     """
     從 Token 解析當前使用者 ID
     (尚未實作完整的 User Model 查詢)
@@ -30,7 +30,10 @@ async def get_current_user_id(token: TokenDep) -> int:
         user_id: str = payload.get("sub")
         if user_id is None:
             raise credentials_exception
-        return int(user_id)
+        user = await db.get(User, int(user_id))
+        if not user or payload.get("ver", 0) != user.token_version:
+            raise credentials_exception
+        return user.id
     except (JWTError, ValueError):
         raise credentials_exception
 from app.models.user import User

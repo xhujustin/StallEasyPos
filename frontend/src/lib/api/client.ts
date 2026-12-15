@@ -5,9 +5,7 @@ import { useAuthStore } from '../store/auth-store';
 // Default to localhost:8000 if env not set
 const getApiUrl = () => {
     if (typeof window !== 'undefined') {
-        const protocol = window.location.protocol;
-        // Use the same hostname as the frontend, but port 8000 for backend
-        return `${protocol}//${window.location.hostname}:8000/api/v1`;
+        return '/api/v1';
     }
     // Server-side (SSR) fallback
     return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -32,6 +30,12 @@ export interface ResponseBase<T> {
 // Request Interceptor: Inject Token
 apiClient.interceptors.request.use(
     (config) => {
+        // FastAPI 集合路由以斜線結尾。避免 307 轉址至後端位址時遺失 Bearer Token。
+        if (config.url && /^\/(products|settings|users|materials|categories|shifts|orders|stores|payments|closing|adjustments|invoices|audit|dashboard)\?(.*)$/.test(config.url)) {
+            config.url = config.url.replace(/^(\/[^?]+)\?/, '$1/?');
+        } else if (config.url && /^\/(products|settings|users|materials|categories|shifts|orders|stores|payments|closing|adjustments|invoices|audit|dashboard)$/.test(config.url)) {
+            config.url += '/';
+        }
         // Read token from Zustand store (or localStorage directly if outside React context)
         // Accessing Zustand store outside hook:
         const token = useAuthStore.getState().token;
@@ -39,6 +43,8 @@ apiClient.interceptors.request.use(
         if (token) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (config.headers as any).Authorization = `Bearer ${token}`;
+        } else {
+            delete config.headers.Authorization;
         }
         return config;
     },
@@ -50,15 +56,16 @@ apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
-            // Token expired or invalid
-            console.error('API 401 Unauthorized - Logging out');
-            // alert('Session expired or invalid. Logging out...'); // Optional debug
-
-            // Trigger logout action
-            useAuthStore.getState().logout();
-
-            // Redirect to login
-            window.location.href = '/login';
+            const path = error.config?.url || '';
+            // 登入失敗應留在表單顯示錯誤；已登入憑證失效才清除工作階段。
+            if (path !== '/auth/login' && typeof window !== 'undefined') {
+                useAuthStore.getState().logout();
+                document.cookie = 'token=; path=/; max-age=0';
+                document.cookie = 'role=; path=/; max-age=0';
+                if (window.location.pathname !== '/login') {
+                    window.location.replace('/login');
+                }
+            }
         }
         return Promise.reject(error);
     }

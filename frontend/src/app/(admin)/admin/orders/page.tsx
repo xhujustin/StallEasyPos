@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/auth-store';
-import { orderApi, Order, OrderStatus } from '@/lib/api/orders';
+import { orderApi, Order } from '@/lib/api/orders';
 import { Search, Filter, Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { dateKeyInTimeZone, formatTime } from '@/lib/utils';
@@ -21,40 +21,48 @@ export default function OrderListPage() {
     const [dateFilter, setDateFilter] = useState<string>('');
     const [searchTerm, setSearchTerm] = useState<string>(''); // Order No
 
+    const [dateStoreId, setDateStoreId] = useState<number | null>(null);
+
     useEffect(() => {
         if (!storeId) return;
-        settingsApi.getStoreProfile(storeId).then(profile => setDateFilter(dateKeyInTimeZone(new Date(), profile.timezone)));
+        let active = true;
+        settingsApi.getStoreProfile(storeId).then(profile => {
+            if (active) setDateFilter(dateKeyInTimeZone(new Date(), profile.timezone));
+        }).catch(() => {
+            if (active) setDateFilter('');
+        }).finally(() => {
+            if (active) setDateStoreId(storeId);
+        });
+        return () => { active = false; };
     }, [storeId]);
 
-    const loadOrders = async () => {
-        if (!storeId) return;
-        setIsLoading(true);
-        try {
-            const response = await orderApi.list(storeId, {
-                status: statusFilter || undefined,
-                start_date: dateFilter || undefined,
-                end_date: dateFilter || undefined, // Simple single day filter for now
-                search: searchTerm || undefined
-            });
-            setOrders(response.data || []);
-        } catch (error) {
-            console.error('Failed to load orders:', error);
-            // Optionally show toast/alert
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     useEffect(() => {
-        loadOrders();
-        setCurrentPage(1); // Reset to page 1 when filters change
-    }, [storeId, statusFilter, dateFilter, searchTerm]); // Reload when filters or search term change
-
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault();
-        setCurrentPage(1); // Reset to page 1 on search
-        loadOrders();
-    };
+        if (!storeId || dateStoreId !== storeId) return;
+        let active = true;
+        const timer = window.setTimeout(async () => {
+            setIsLoading(true);
+            try {
+                const response = await orderApi.list(storeId, {
+                    status: statusFilter || undefined,
+                    start_date: dateFilter || undefined,
+                    end_date: dateFilter || undefined,
+                    search: searchTerm || undefined,
+                });
+                if (active) {
+                    setOrders(response.data || []);
+                    setCurrentPage(1);
+                }
+            } catch (error) {
+                if (active) console.error('Failed to load orders:', error);
+            } finally {
+                if (active) setIsLoading(false);
+            }
+        }, 250);
+        return () => {
+            active = false;
+            window.clearTimeout(timer);
+        };
+    }, [storeId, dateStoreId, statusFilter, dateFilter, searchTerm]);
 
     const handleStatusChange = async (orderId: number, newStatus: string) => {
         if (!storeId) return;

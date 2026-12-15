@@ -9,6 +9,7 @@ import { settingsApi } from '@/lib/api/settings';
 import { Button } from '@/components/ui/button';
 import { Printer, ArrowLeft, Loader2, Download, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { apiClient } from '@/lib/api/client';
 
 // ==================================================================================
 // Types & Interfaces
@@ -656,6 +657,7 @@ function ReportPrintContent() {
 
     const [loading, setLoading] = useState(true);
     const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+    const [archiveMessage, setArchiveMessage] = useState('');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -666,7 +668,7 @@ function ReportPrintContent() {
                 // Fetch shifts, orders, and products in parallel
                 const [allShifts, ordersResponse, products, storeSettings] = await Promise.all([
                     shiftApi.history(sId, 0, 1000, startDate || undefined, endDate || undefined),
-                    orderApi.list(sId, {
+                    orderApi.listAll(sId, {
                         start_date: startDate || undefined,
                         end_date: endDate || undefined,
                         shift_id: shiftId ? Number(shiftId) : undefined
@@ -703,6 +705,19 @@ function ReportPrintContent() {
 
     const handlePrint = () => {
         window.print();
+    };
+
+    const archivePdf = async (file?: File) => {
+        if (!file) return;
+        setArchiveMessage('歸檔中…');
+        try {
+            const body = new FormData();
+            body.append('file', file);
+            await apiClient.post('/reports/archive', body);
+            setArchiveMessage('PDF 已存至主機的報表與備份資料夾');
+        } catch {
+            setArchiveMessage('歸檔失敗，請確認管理員權限與 PDF 格式');
+        }
     };
 
     if (loading) {
@@ -764,6 +779,7 @@ function ReportPrintContent() {
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
+                    <label className="cursor-pointer rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">歸檔已下載 PDF<input type="file" accept=".pdf,application/pdf" className="sr-only" onChange={event => archivePdf(event.target.files?.[0])} /></label>
                     <Button variant="outline" onClick={handlePrint} className="border-gray-300 shadow-sm px-6">
                         <Printer className="w-4 h-4 mr-2" />
                         列印報表
@@ -774,6 +790,7 @@ function ReportPrintContent() {
                     </Button>
                 </div>
             </header>
+            {archiveMessage && <p role="status" className="px-8 py-2 text-sm text-slate-700 print:hidden">{archiveMessage}</p>}
 
             {/* Main Content Area */}
             <main className="min-h-screen bg-gray-100 print:bg-white print:min-h-0 pb-12 print:pb-0">

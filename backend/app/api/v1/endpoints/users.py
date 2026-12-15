@@ -25,7 +25,7 @@ async def read_users_me(
     # 注入店鋪資訊
     stores = await StoreService.get_user_stores(db, current_user_id)
     user_out = UserOut.model_validate(user)
-    user_out.stores = stores
+    user_out.stores = [StoreOut.model_validate(store) for store in stores]
     
     return ResponseBase(data=user_out)
 

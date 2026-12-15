@@ -1,5 +1,22 @@
 # API 介面定義與開發規範 (API Definition)
 
+## 12/14：新增集合 API 路徑相容處理
+
+集合路由同時接受有與沒有末尾 `/` 的網址。例如 `GET /api/v1/products?store_id=1` 與 `GET /api/v1/products/?store_id=1` 使用同一個端點，直接回應原請求，不產生 307。這讓 `Authorization: Bearer <token>` 不會在跨來源轉址時遺失；未登入請求仍回傳 401。單筆與動作路由維持原路徑。
+
+
+## 12/14：重新新增帳號與備份 API
+
+- `POST /auth/register`：`{"username":"new_user","password":"Example123"}`；回傳 `data: {id, username, recovery_code}`。新帳號不會自動加入店鋪或取得管理權。
+- `POST /auth/recover`：`{"recovery_code":"救援碼","password":"NewExample123"}`；回傳 `data: {username, recovery_code}`。原救援碼、舊 JWT 與 PIN 失效。
+- `POST /auth/recovery-code`：登入後以 `{"current_password":"Example123"}` 重新產生救援碼。
+- `GET /backup/export`：僅全域管理員，回傳 `data: {format:"stalleasy-database",version:1,created_at,revisions,tables}`。排除 Alembic 與自動備份排程表。
+- `POST /backup/preview`：`{"document":備份物件,"skipped":[]}`；回傳 `{restored,existing,skipped,committed:false,issues:[{key,table,row,message}]}`，預檢後回滾。
+- `POST /backup/restore`：同上並傳 `"confirm":true`。僅補回缺少紀錄，衝突與缺漏會整批回滾。`skipped` 範例：`"users:2"` 或 `"table:legacy_table"`。
+- `GET /backup/auto` 與 `PUT /backup/auto`：僅全域管理員；更新範例 `{"enabled":true,"interval_code":"daily"}`。週期可為 `6h`、`12h`、`daily`、`weekly`。回傳 `{enabled,interval_code,next_run_at,last_run_at,last_error}`。
+- 備份 JSON 上限 20 MB，含帳號與個資且未加密；商品圖片須另行備份。
+
+
 **文件版本**: v1.0  
 **更新日期**: 2026-02-05  
 **適用範圍**: 後端開發團隊、前端開發團隊、第三方整合夥伴
@@ -136,3 +153,18 @@ HTTP Status Code: `4xx` or `5xx`
 - `GET /stores/`: 取得當前使用者所屬的店鋪列表。
 - `POST /stores/`: 建立新店鋪。
 
+
+### 12/01 訂單分頁、狀態授權與重送
+
+- `GET /api/v1/orders/?store_id=1&offset=100` 讀取第二頁。每頁最多 100 筆，依建立時間與 ID 降冪排序，回應維持 `{"data":[]}` 所示的陣列承載方式。少於 100 筆即到末頁。位移分頁期間若有新增資料，頁面可能移動。
+- `PUT /api/v1/orders/{order_id}/status` 限目標店鋪的店主或主管，以及系統管理員；權限不足回傳 HTTP 403。
+- `POST /api/v1/orders/` 的同筆交易重送須沿用相同 `idempotency_key`。
+- 其他端點（支付、日結、調整及發票）的實際路由以執行中的 OpenAPI 為準。會員積點及外送整合列入技術路線圖。
+## 12/14：新增首次老闆設定與報表 PDF 歸檔
+
+- `GET /api/v1/auth/bootstrap-status`：回傳 `data.needs_setup`，僅在沒有任何使用者及店鋪時為 `true`。
+- `POST /api/v1/auth/bootstrap`：使用伺服器 `BOOTSTRAP_CODE` 建立第一位全域管理員、首間店鋪及店主 PIN。輸入範例：`{"setup_code":"<至少12碼代碼>","username":"boss","password":"Password123","store_name":"總店","store_account":"main_store","pin":"123456"}`。回傳 `data.recovery_code` 只顯示一次。完成後再呼叫回傳 409。
+- `POST /api/v1/reports/archive`：全域管理員 Bearer Token，multipart `file` 欄位上傳 PDF，上限 20 MB；回傳 `{"filename":"stalleasy-report-...pdf"}`。檔案與自動資料庫備份位於 `AUTO_BACKUP_DIR`。
+- `POST /api/v1/auth/register`：全新空資料庫在首次老闆設定前回傳 409。
+
+資料庫 JSON 備份包含報表所需的資料庫來源表，不包含已輸出的 PDF、商品圖片或主機檔案。還原時若選擇跳過缺失資料，重新產生的報表可能與原報表不同。

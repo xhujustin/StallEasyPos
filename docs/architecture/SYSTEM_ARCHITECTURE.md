@@ -121,3 +121,7 @@ graph LR
   - 強制回寫 CORS Header (`Access-Control-Allow-Origin: *`)。
   - 回傳標準化 JSON 錯誤結構 (`{"detail": "...", "message": "..."}`)。
   - **目的**: 避免瀏覽器因收不到 CORS Header 而報出 `CORS policy blocked`，導致開發者誤判為網路設定問題，掩蓋了真正的後端程式錯誤。
+
+## 現行部署與規劃
+
+目前 Compose 有 Next.js 前端、FastAPI 後端與 PostgreSQL。本文提及的 Redis、Worker 和擴展拓撲屬架構規劃。部署步驟請參考 [Raspberry Pi 部署指南](../RASPBERRY_PI_DOCKER.md)。

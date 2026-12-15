@@ -1,12 +1,3 @@
-# API Specification
+# API 規範已整併
 
-- Auth
-- Orders
-- Payments
-- Closing
-- Adjustments
-- Members / Points
-- Invoice
-- Delivery (Foodpanda)
-
-（建議後續補 Swagger / OpenAPI）
+請參考 [API 介面定義與開發規範](API_DEFINITION.md)。

@@ -1,6 +1,6 @@
 from typing import List, Optional
 from sqlalchemy import select, delete, func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException
 
@@ -107,8 +107,8 @@ class ProductService:
         # 必須預先載入 materials，因為 ProductOut schema 包含此欄位
         # 否則會觸發 MissingGreenlet error (非同步環境下無法懶加載)
         stmt = select(Product).options(
-            joinedload(Product.materials).joinedload(ProductMaterial.material),
-            joinedload(Product.attributes).joinedload(ProductAttribute.options).joinedload(ProductAttributeOption.materials).joinedload(OptionMaterial.material)
+            selectinload(Product.materials).joinedload(ProductMaterial.material),
+            selectinload(Product.attributes).selectinload(ProductAttribute.options).selectinload(ProductAttributeOption.materials).joinedload(OptionMaterial.material)
         ).where(Product.store_id == store_id).order_by(
             Product.display_order.asc(), Product.id.asc()
         )

@@ -339,112 +339,112 @@ export default function ProductsPage() {
                     </div>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
-                                <th className="w-12 px-3 py-4 font-semibold text-center">排序</th>
-                                <th className="px-6 py-4 font-semibold">商品名稱</th>
-                                <th className="px-6 py-4 font-semibold">分類</th>
-                                <th className="px-6 py-4 font-semibold text-right">售價</th>
-                                <th className="px-6 py-4 font-semibold text-right">成本估算</th>
-                                <th className="px-6 py-4 font-semibold text-center">毛利率</th>
-                                <th className="px-6 py-4 font-semibold text-center">狀態</th>
-                                <th className="px-6 py-4 font-semibold text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleDragEnd(event)}>
-                            <SortableContext items={paginatedProducts.map((product) => product.id)} strategy={verticalListSortingStrategy}>
-                        <tbody className="divide-y divide-gray-100">
-                            {paginatedProducts.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="px-6 py-12 text-center text-gray-400 italic">
-                                        {searchQuery || selectedCategory !== 'all' || statusFilter !== 'all'
-                                            ? '找不到符合條件的商品'
-                                            : '尚未建立任何商品'}
-                                    </td>
-                                </tr>
-                            ) : (
-                                paginatedProducts.map((product) => {
-                                    const { cost, margin } = calculateMetrics(product);
-                                    return (
-                                        <SortableProductRow key={product.id} productId={product.id} disabled={savingOrder}>
-                                            {({ attributes, listeners }) => (<>
-                                            <td className="px-3 py-4 text-center">
-                                                <button
-                                                    type="button"
-                                                    {...attributes}
-                                                    {...listeners}
-                                                    disabled={savingOrder}
-                                                    className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing disabled:cursor-not-allowed"
-                                                    title="拖曳調整商品順序"
-                                                >
-                                                    <GripVertical size={18} />
-                                                </button>
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleDragEnd(event)}>
+                        <SortableContext items={paginatedProducts.map((product) => product.id)} strategy={verticalListSortingStrategy}>
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                                        <th className="w-12 px-3 py-4 font-semibold text-center">排序</th>
+                                        <th className="px-6 py-4 font-semibold">商品名稱</th>
+                                        <th className="px-6 py-4 font-semibold">分類</th>
+                                        <th className="px-6 py-4 font-semibold text-right">售價</th>
+                                        <th className="px-6 py-4 font-semibold text-right">成本估算</th>
+                                        <th className="px-6 py-4 font-semibold text-center">毛利率</th>
+                                        <th className="px-6 py-4 font-semibold text-center">狀態</th>
+                                        <th className="px-6 py-4 font-semibold text-right">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {paginatedProducts.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={8} className="px-6 py-12 text-center text-gray-400 italic">
+                                                {searchQuery || selectedCategory !== 'all' || statusFilter !== 'all'
+                                                    ? '找不到符合條件的商品'
+                                                    : '尚未建立任何商品'}
                                             </td>
-                                            <td className="px-6 py-4 capitalize">
-                                                <div className="text-sm font-bold text-gray-900">{product.name}</div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-medium">
-                                                    {product.category || '未分類'}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="text-sm font-bold text-gray-900">${product.price}</div>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="text-sm text-gray-500">${cost.toFixed(1)}</div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <span className={cn(
-                                                    "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold",
-                                                    margin >= 40 ? 'bg-green-100 text-green-700' :
-                                                        margin >= 20 ? 'bg-blue-100 text-blue-700' :
-                                                            margin > 0 ? 'bg-yellow-100 text-yellow-700' :
-                                                                'bg-red-100 text-red-700'
-                                                )}>
-                                                    {margin.toFixed(0)}%
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                {product.is_active ? (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-50 text-green-600 border border-green-100">
-                                                        <span className="w-1 h-1 rounded-full bg-green-600 animate-pulse"></span>
-                                                        啟用中
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-50 text-gray-400 border border-gray-100">
-                                                        已停用
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button
-                                                        onClick={() => router.push(`/admin/products/${product.id}/edit`)}
-                                                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
-                                                        title="編輯"
-                                                    >
-                                                        <Edit size={16} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteProduct(product.id)}
-                                                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                                        title="刪除"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                            </>)}
-                                        </SortableProductRow>
-                                    )
-                                })
-                            )}
-                        </tbody>
-                            </SortableContext>
-                        </DndContext>
-                    </table>
+                                        </tr>
+                                    ) : (
+                                        paginatedProducts.map((product) => {
+                                            const { cost, margin } = calculateMetrics(product);
+                                            return (
+                                                <SortableProductRow key={product.id} productId={product.id} disabled={savingOrder}>
+                                                    {({ attributes, listeners }) => (<>
+                                                    <td className="px-3 py-4 text-center">
+                                                        <button
+                                                            type="button"
+                                                            {...attributes}
+                                                            {...listeners}
+                                                            disabled={savingOrder}
+                                                            className="inline-flex cursor-grab touch-none items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing disabled:cursor-not-allowed"
+                                                            title="拖曳調整商品順序"
+                                                        >
+                                                            <GripVertical size={18} />
+                                                        </button>
+                                                    </td>
+                                                    <td className="px-6 py-4 capitalize">
+                                                        <div className="text-sm font-bold text-gray-900">{product.name}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-medium">
+                                                            {product.category || '未分類'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        <div className="text-sm font-bold text-gray-900">${product.price}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        <div className="text-sm text-gray-500">${cost.toFixed(1)}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <span className={cn(
+                                                            "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold",
+                                                            margin >= 40 ? 'bg-green-100 text-green-700' :
+                                                                margin >= 20 ? 'bg-blue-100 text-blue-700' :
+                                                                    margin > 0 ? 'bg-yellow-100 text-yellow-700' :
+                                                                        'bg-red-100 text-red-700'
+                                                        )}>
+                                                            {margin.toFixed(0)}%
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        {product.is_active ? (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-50 text-green-600 border border-green-100">
+                                                                <span className="w-1 h-1 rounded-full bg-green-600 animate-pulse"></span>
+                                                                啟用中
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-50 text-gray-400 border border-gray-100">
+                                                                已停用
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <button
+                                                                onClick={() => router.push(`/admin/products/${product.id}/edit`)}
+                                                                className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                                                                title="編輯"
+                                                            >
+                                                                <Edit size={16} />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteProduct(product.id)}
+                                                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                                title="刪除"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                    </>)}
+                                                </SortableProductRow>
+                                            )
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </SortableContext>
+                    </DndContext>
                 </div>
 
                 {/* Footer Info & Pagination */}

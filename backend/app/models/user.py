@@ -17,6 +17,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     username: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     hashed_password: Mapped[str] = mapped_column(Text, nullable=False)
+    recovery_code_hash: Mapped[Optional[str]] = mapped_column(Text, nullable=True, unique=True)
+    token_version: Mapped[int] = mapped_column(server_default="0", nullable=False)
     is_admin: Mapped[bool] = mapped_column(server_default="false", nullable=False)
     
     # 詳細資訊

@@ -1,3 +1,4 @@
+from starlette.concurrency import run_in_threadpool
 from datetime import timedelta
 from typing import Optional
 from sqlalchemy import select, and_
@@ -43,7 +44,7 @@ class AuthService:
             verify_result = await db.execute(verify_query)
             
             for staff_user, sa in verify_result.all():
-                if security.verify_password(pin, sa.pin_hash):
+                if await run_in_threadpool(security.verify_password, pin, sa.pin_hash):
                     # 權限識別：系統管理員或是該店鋪 Owner 則為 ADMIN
                     mode = "ADMIN" if (staff_user.is_admin or sa.role == UserRole.OWNER) else "STAFF"
                     return staff_user, mode
@@ -58,7 +59,7 @@ class AuthService:
         
         if target_user:
             # 方案 A: 驗證使用者本人的「管理密碼」 (Fallback / 管理員進入後台使用)
-            if target_user.hashed_password and security.verify_password(pin, target_user.hashed_password):
+            if target_user.hashed_password and await run_in_threadpool(security.verify_password, pin, target_user.hashed_password):
                 return target_user, "ADMIN"
                 
             # 方案 B: 驗證該使用者在任一店鋪登記的 PIN 碼 (相容舊版)
@@ -66,17 +67,17 @@ class AuthService:
             store_users = assoc_result.scalars().all()
             
             for su in store_users:
-                if su.pin_hash and security.verify_password(pin, su.pin_hash):
+                if su.pin_hash and await run_in_threadpool(security.verify_password, pin, su.pin_hash):
                     return target_user, "ADMIN"
                     
         return None, "NONE"
 
     @staticmethod
-    async def create_tokens(user_id: int, auth_mode: str = "ADMIN") -> Token:
+    async def create_tokens(user_id: int, auth_mode: str = "ADMIN", token_version: int = 0) -> Token:
         """建立 Access & Refresh Token"""
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         access_token = security.create_access_token(
-            data={"sub": str(user_id), "mode": auth_mode}, 
+            data={"sub": str(user_id), "mode": auth_mode, "ver": token_version},
             expires_delta=access_token_expires
         )
         # Refresh token logic can be added here

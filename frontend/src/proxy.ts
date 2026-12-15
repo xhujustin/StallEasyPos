@@ -6,6 +6,22 @@ export default function proxy(request: NextRequest) {
     const token = request.cookies.get('token')?.value;
     const role = request.cookies.get('role')?.value; // In real app, verify token to get role
     const path = request.nextUrl.pathname;
+    // 只用於頁面導流；API 仍由後端完整驗證簽章與帳號版本。
+    let expired = false;
+    if (token) {
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            expired = typeof payload.exp === 'number' && payload.exp <= Math.floor(Date.now() / 1000);
+        } catch {
+            expired = true;
+        }
+    }
+    if (expired) {
+        const response = path.startsWith('/login') ? NextResponse.next() : NextResponse.redirect(new URL('/login', request.url));
+        response.cookies.delete('token');
+        response.cookies.delete('role');
+        return response;
+    }
 
     // 1. 公開頁面 (Login) 不需驗證
     if (path.startsWith('/login')) {

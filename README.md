@@ -4,7 +4,7 @@
 
 
 StallEasy POS 是一套專為小吃攤與小型店家設計的 POS 系統，
-主打 **稅務安心、離線可用、可稽核、可演進 AI**。
+主打 **稅務安心、可稽核、可演進 AI**。
 
 ## 核心特色
 
@@ -13,7 +13,6 @@ StallEasy POS 是一套專為小吃攤與小型店家設計的 POS 系統，
 - **優惠折扣系統**：支援自定義多組折扣範本 (百分比/固定金額)，快速套用於結帳
 - **智能鍵盤**：支援實體鍵盤快捷鍵操作
 - **快速金額**：常用金額快速選擇
-- **離線營運**：無網路也能正常收銀
 - **iPad 支援**：支援 iPad/平板橫屏全螢幕 PWA 模式 (iOS Safari -> 加入主畫面)
 
 ### 區域網路連線
@@ -50,11 +49,8 @@ StallEasy POS 是一套專為小吃攤與小型店家設計的 POS 系統，
   - **店鋪切換**：Admin 介面支援下拉選單快速切換店鋪
 - **用戶管理**：員工帳號與權限設定
 
-### 離線優先
-- **IndexedDB 儲存**：本地資料持久化
-- **自動同步**：網路恢復後自動上傳
-- **去重機制**：防止重複訂單
-- **同步指示器**：即時顯示同步狀態
+### 連線與交易重試
+- 結帳需要連線。同一頁面工作階段的相同結帳內容重試會沿用交易去重鍵。
 
 ### 現代化 UI
 - **響應式設計**：支援各種螢幕尺寸
@@ -165,8 +161,6 @@ StallEasyPos-V1.0.0/
 │   │   ├── lib/            # 核心邏輯層
 │   │   │   ├── api/        # API 客戶端 (Auth, Products, Orders)
 │   │   │   ├── store/      # Zustand 狀態管理 (Auth, Cart)
-│   │   │   ├── db/         # IndexedDB (Dexie) 離線儲存
-│   │   │   └── sync/       # 同步服務邏輯
 │   │   └── proxy.ts        # Next.js Middleware (RBAC/Auth)
 │   └── package.json
 ├── backend/                # FastAPI 後端應用
@@ -176,7 +170,6 @@ StallEasyPos-V1.0.0/
 │   │   ├── schemas/        # Pydantic 資料驗證模型
 │   │   ├── services/       # 業務邏輯層 (Business Logic)
 │   │   ├── core/           # 核心配置 (Database, Security, Config)
-│   │   ├── workers/        # 背景任務處理 (Celery/Async)
 │   │   ├── initial_data.py # 資料庫初始化腳本
 │   │   ├── seed_products.py# 商品種子資料腳本
 │   │   └── main.py         # FastAPI 入口文件
@@ -249,7 +242,6 @@ python -m scripts.check_api_response
 
 ### 狀態管理
 - **Zustand** - 輕量級狀態管理
-- **Dexie.js** - IndexedDB 封裝
 
 ### 開發工具
 - **ESLint** - 程式碼檢查
@@ -257,13 +249,13 @@ python -m scripts.check_api_response
 
 ## 文檔
 
-詳細文檔請參考 `/docs` 目錄：
+請從 [技術文件索引](docs/README.md) 查找部署、開發、架構及 API 規範。常用入口如下：
 
-- [技術規格](docs/specs/technical-spec-v1.md)
-- [資料庫架構](docs/specs/db-schema-v1.md)
+- [技術規格](docs/specs/general/technical-spec-v1.md)
+- [資料庫架構](docs/specs/backend/db-schema-v1.md)
 - [區域網路與 PWA 設定指南](docs/LAN_PWA_SETUP.md)
 - [前端設計系統](docs/specs/frontend/DESIGN_SYSTEM.md)
-- [API 規範](docs/specs/frontend/API.md)
+- [API 規範](docs/specs/backend/API_DEFINITION.md)
 
 ## 開發進度
 
@@ -274,7 +266,7 @@ python -m scripts.check_api_response
 - [x] 訂單管理
 - [x] 日結功能與主管授權
 - [x] 後台管理頁面
-- [x] 離線資料庫與同步
+- [ ] 離線交易保存與補送
 - [x] CSS Modules 重構
 - [x] 後端架構初始化與資料庫遷移
 - [x] 後端 API 整合 (Auth, Products, Orders)
